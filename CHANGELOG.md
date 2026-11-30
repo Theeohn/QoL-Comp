@@ -3,6 +3,56 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.61] - 2026-11-29
+
+A review pass: bug fixes, error reporting and per-frame cost. No option,
+value or default has changed.
+
+### Fixed
+
+- HIDDEN ITEM SHINE now shows on Gold, Silver and Crystal. The ground-pass
+  wrapper called its drawer before the drawer was declared, so it reached
+  for a global that was never set. The error was caught and dropped, and no
+  sparkle was ever drawn.
+- FIELD MOVES on the Gen 3 games could stay off for a whole session. The
+  TM/HM table was built once and never rebuilt, so a lookup made before the
+  game's data had loaded kept an empty table. An empty walk is no longer
+  kept, and the table is rebuilt on every game load.
+- The Gen 2 pocketed bag on Red, Blue and Yellow could leave the graphics
+  stack one level deeper on every frame if its pocket header failed to
+  draw, until LÖVE stopped with a stack overflow. The state is now always
+  popped.
+- Gen 1's shop list puts its item counts back even if the list fails to
+  draw. Before, a failed draw left rows showing the borrowed "×999" label
+  with no count.
+- FULL SCREEN MENUS keeps the menu on whole pixels. The scale is kept to two
+  decimal places, rounded down so it never overruns the window, and the
+  menu's corner is placed on a whole pixel, so no column of the scaled menu
+  comes out wider than its neighbours.
+
+### Changed
+
+- Failures that were silently dropped are now logged once each in the mod
+  log, which helps bug reports. This covers sound cues, the rematch
+  battle music and flags, the nickname-skip answer, EXP SHARE's Gen 3 EVs,
+  option reads and START menu layout saves. The game still carries on
+  exactly as before.
+- When a draw that QoL Comp adds (EXP bars, shop counts, hidden-item
+  sparkles) fails part-way, the colour it had set is put back, so the rest
+  of the frame is not tinted. The failure is logged once.
+- Less garbage collection while menus are open. The shop counts on every
+  generation and the Gen 3 options page no longer build new functions or
+  option tables every frame, and Gen 3's "IN BAG" label is looked up once
+  per session instead of every frame.
+
+### Development
+
+- `.luacheckrc` added (LuaJIT 2.1 profile). `luacheck .` now reports no
+  warnings. It is a dotfile, so it stays out of the release zip.
+- 13 new headless tests (740 in all) cover the Gen 2 sparkle, the draw
+  guard's colour restore and log-once, two-place scale rounding and the
+  FULL SCREEN MENUS scale.
+
 ## [1.6] - 2026-11-26
 
 ### Added

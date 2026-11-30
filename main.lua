@@ -66,8 +66,8 @@ local function generation()
   if n == 1 or n == 2 or n == 3 then return n end
   local ok, GameVersion = pcall(require, "src.core.GameVersion")
   if ok and GameVersion and type(GameVersion.generation) == "function" then
-    local n = GameVersion.generation()
-    if n == 2 or n == 3 then return n end
+    local g = GameVersion.generation()
+    if g == 2 or g == 3 then return g end
   end
   return 1
 end
@@ -203,7 +203,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.6"
+mod.exports.version = "1.61"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 mod.exports._internal = {

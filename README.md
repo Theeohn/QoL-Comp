@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`QoL-Comp-v1.6.zip` onto the game window). Works the same on Windows, Mac and
+`QoL-Comp-v1.61.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `QoL-Comp-v1.6.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `QoL-Comp-v1.61.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
