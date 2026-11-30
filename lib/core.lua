@@ -25,10 +25,14 @@ local C = {}
 -- is two table lookups inside the loader, so the only thing memoised is the
 -- per-frame answer for the hot readers (the font pass runs per string).
 
+-- (C.warnOnce is defined further down; the metamethod only runs after
+-- this file has loaded, so the forward reference through C is fine)
 C.opts = setmetatable({}, {
   __index = function(_, key)
     local ok, value = pcall(mod.options.get, mod.options, key)
     if ok then return value end
+    -- a failed read means the toggle falls back to the normal game: say so
+    C.warnOnce("options.get." .. tostring(key), value)
     return nil
   end,
 })
@@ -133,6 +137,22 @@ function C.try(label, fn, ...)
   return a, b, c
 end
 
+-- C.try for the draw pass.  A draw helper that errors part-way leaves
+-- love.graphics in whatever colour it had set, which then tints the rest
+-- of the frame; this puts the caller's colour back on a failure and logs
+-- it once.  No closure and no table: the colour is four locals, so it is
+-- safe to call every frame.
+function C.draw(label, fn, ...)
+  local g = love and love.graphics
+  if not g then return C.try(label, fn, ...) end
+  local cr, cg, cb, ca = g.getColor()
+  local ok, err = pcall(fn, ...)
+  if not ok then
+    g.setColor(cr, cg, cb, ca)
+    C.warnOnce(label, err)
+  end
+end
+
 -- ------- reload-safe patching
 
 local ORIG = "__qol_comp_orig_"
@@ -176,7 +196,8 @@ function C.togglePatch(tbl, name, key, fn)
 end
 
 function C.syncToggles()
-  for _, t in ipairs(toggled) do
+  for i = 1, #toggled do
+    local t = toggled[i]
     local want = C.on(t.key)
     if want ~= t.on then
       if want then
@@ -227,7 +248,9 @@ end
 
 function C.saveStore(name, t)
   if not (mod.cache and mod.cache.write) then return false end
-  local ok = pcall(mod.cache.write, mod.cache, "qol_comp/" .. name .. ".txt", encode(t))
+  local ok, err = pcall(mod.cache.write, mod.cache, "qol_comp/" .. name .. ".txt", encode(t))
+  -- every failed save is logged: it is the player's layout that was lost
+  if not ok then C.warn("store.save." .. tostring(name), err) end
   return ok
 end
 
@@ -255,6 +278,14 @@ function C.clamp(v, lo, hi)
 end
 
 function C.round(v) return math.floor(v + 0.5) end
+
+-- Scale factors are kept to two decimal places, rounded DOWN, so a scaled
+-- picture never ends up a fraction of a pixel bigger than the space it was
+-- sized for.  The 1e-9 absorbs float noise (2.3 is 2.29999... in binary,
+-- and a bare floor would turn it into 2.29).
+function C.floor2(v)
+  return math.floor(v * 100 + 1e-9) / 100
+end
 
 -- a shallow list copy
 function C.copy(list)

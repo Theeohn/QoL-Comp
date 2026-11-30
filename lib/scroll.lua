@@ -204,9 +204,9 @@ end
 
 local function inject(input, dir)
   if type(input.press) == "function" then
-    pcall(input.press, input, dir)
+    C.try("scroll.press", input.press, input, dir)
   elseif type(input.injectPress) == "function" then
-    pcall(input.injectPress, input, dir)
+    C.try("scroll.inject", input.injectPress, input, dir)
   elseif type(input.pressQueue) == "table" then
     input.pressQueue[#input.pressQueue + 1] = dir
   end

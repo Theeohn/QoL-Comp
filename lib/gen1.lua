@@ -23,6 +23,12 @@ local FIELD_ACTIONS = { cut = true, fly = true, surf = true, strength = true,
 
 local function data(game) return (game and game.data) or V.data() end
 
+-- a menu sound effect, run through C.try so a missing cue is logged once
+-- rather than swallowed (a named function: no closure per key press)
+local function playSfx(gameData, name)
+  return require("src.core.Sound").play(gameData, name)
+end
+
 local function speciesDef(game, mon)
   local d = data(game)
   return mon and d and d.pokemon and d.pokemon[mon.species]
@@ -223,8 +229,7 @@ function A.relearn(game, mon)
     game.stack:push(TextBox.new(game, monName(game, mon) .. "\nhas no moves to\vrelearn."))
     return
   end
-  local screen
-  screen = UI.open(game, {
+  UI.open(game, {
     title = "RELEARN WHICH?",
     hint = "A:TEACH  B:BACK",
     rows = function()
@@ -581,8 +586,8 @@ function G.install(mod)
         ow:afterBattle(result, battle)
         npc.frozen = false
       end
-      pcall(ow.playTrainerMusic, ow, d.trainerClass)
-      pcall(OW.prepareTrainerBattleMusic, game.data, d.trainerClass, d.trainerParty)
+      C.try("rematch.music", ow.playTrainerMusic, ow, d.trainerClass)
+      C.try("rematch.music_prep", OW.prepareTrainerBattleMusic, game.data, d.trainerClass, d.trainerParty)
       ow:pushBattle(battle, npc)
     end
     OW.prepareTrainerBattle(game, { trainerClass = d.trainerClass,
@@ -600,7 +605,7 @@ function G.install(mod)
     local ok, beaten = pcall(ow.trainerDefeated, ow, npc)
     if not (ok and beaten) then return next(ow, npc) end
     npc.frozen = true
-    pcall(ow.makeNpcFacePlayer, ow, npc)
+    C.try("rematch.face", ow.makeNpcFacePlayer, ow, npc)
     Game.stack:push(TextBox.new(Game, "Would you like a\nrematch?", nil, {
       choice = function(yes)
         if yes then
@@ -616,7 +621,7 @@ function G.install(mod)
   C.patch(OW, "drawShipAnim", function(orig, self, camX, camY)
     local r = orig(self, camX, camY)
     if C.on("hidden_shine") and self.map then
-      pcall(drawShine, Game, self, camX, camY)
+      C.draw("hidden_shine.gen1", drawShine, Game, self, camX, camY)
     end
     return r
   end)
@@ -699,7 +704,7 @@ local function drawBattleExp(self)
   g.setColor(0, 0, 0, 1)
   g.rectangle("fill", right - w, 89, w, 2)
   if PaletteFX and PaletteFX.markTrueColor then
-    pcall(PaletteFX.markTrueColor, right - w, 89, w, 2)
+    C.try("exp_bar.true_color", PaletteFX.markTrueColor, right - w, 89, w, 2)
   end
   g.setColor(cr, cg, cb, ca)
 end
@@ -722,14 +727,14 @@ function G.installExpBar(BattleState, PartyMenu)
     local r1, r2 = orig(self, slide, ...)
     if (slide == nil or slide == 0) and self.player and self.player.mon
         and not (self.safari or self.demo or self.showPlayerBack) then
-      pcall(drawBattleExp, self)
+      C.draw("exp_bar.battle", drawBattleExp, self)
     end
     return r1, r2
   end)
   C.patch(PartyMenu, "draw", function(orig, self, ...)
     local r1, r2 = orig(self, ...)
     if self.tmhm or self.evoStone then return r1, r2 end
-    pcall(drawPartyExp, self, PartyMenu)
+    C.draw("exp_bar.party", drawPartyExp, self, PartyMenu)
     return r1, r2
   end)
 end
@@ -752,7 +757,7 @@ function G.installPartySelect(PartyMenu)
       if input:wasPressed("select") and #party > 1 then
         if not self.swapFrom then
           self.swapFrom = self.index
-          pcall(function() require("src.core.Sound").play(self.game.data, "Press_AB") end)
+          C.try("sfx.party_select", playSfx, self.game.data, "Press_AB")
         else
           local from = self.swapFrom
           self.swapFrom = nil
@@ -760,9 +765,7 @@ function G.installPartySelect(PartyMenu)
             party[from], party[self.index] = party[self.index], party[from]
           end
           self.swapAnim = { blank = { [from] = true }, to = self.index, phase = 1, frames = 0 }
-          pcall(function()
-            self.swapAnim.src = require("src.core.Sound").play(self.game.data, "Swap")
-          end)
+          self.swapAnim.src = C.try("sfx.party_swap", playSfx, self.game.data, "Swap")
         end
         return
       end
@@ -774,37 +777,59 @@ end
 -- ------------------------------------------------------------ shop count
 
 function G.installShopCount(ListMenu, Font)
+  local TIMES = "\xc3\x97"
+  -- the rows moved to a right-aligned count for this draw; one table kept
+  -- for the life of the boot and emptied after each draw, since this runs
+  -- every frame a list with counts is on screen
+  local moved, nMoved = {}, 0
+
+  -- SHOP BAG COUNT: "×N in bag" for the highlighted item.  Gen 1's item
+  -- rows are too narrow for it beside a price, so it goes on the clerk's
+  -- box below the list: the browsing line ("Take your time.") is one
+  -- line long, and the count takes the second.  Any two-line text there
+  -- (a price confirmation) keeps the box to itself.  A named function, so
+  -- no closure is built per frame.
+  local function drawBagCount(self)
+    local item = self.items and self.items[self.index]
+    if not (item and item.price and item.value) then return end
+    if not G.oneLineFooter(self.footer) then return end
+    local inv = self.game.save.inventory or {}
+    local n = tonumber(inv[item.value]) or 0
+    local g = love.graphics
+    g.push("all")
+    g.setColor(0, 0, 0, 1)
+    local ok, err = pcall(Font.draw, TIMES .. tostring(n) .. " in bag", 8, 128)
+    -- the pop always runs, so a failed draw cannot leave the stack pushed
+    g.pop()
+    if not ok then error(err, 0) end
+  end
+
   C.patch(ListMenu, "drawItemBox", function(orig, self, ...)
     -- BIGGER BAG: three-digit stacks print as one right-aligned "×999"
-    local moved = {}
-    for _, item in ipairs(self.items or {}) do
-      if type(item.count) == "number" and item.count >= 100 and not item.right then
-        item.right, item.count = "\xc3\x97" .. tostring(item.count), nil
-        moved[#moved + 1] = item
+    local items = self.items
+    if type(items) == "table" then
+      for i = 1, #items do
+        local item = items[i]
+        if type(item.count) == "number" and item.count >= 100 and not item.right then
+          item.right, item.count = TIMES .. tostring(item.count), nil
+          nMoved = nMoved + 1
+          moved[nMoved] = item
+        end
       end
     end
-    local r1, r2 = orig(self, ...)
-    for _, item in ipairs(moved) do
-      item.count = tonumber((item.right:gsub("\xc3\x97", "")))
+    local ok, r1, r2 = pcall(orig, self, ...)
+    -- the counts go back even when the draw failed, or the rows would keep
+    -- the borrowed label and lose their number
+    for i = 1, nMoved do
+      local item = moved[i]
+      item.count = tonumber((item.right:gsub(TIMES, "")))
       item.right = nil
+      moved[i] = nil
     end
-    -- SHOP BAG COUNT: "×N in bag" for the highlighted item.  Gen 1's item
-    -- rows are too narrow for it beside a price, so it goes on the clerk's
-    -- box below the list: the browsing line ("Take your time.") is one
-    -- line long, and the count takes the second.  Any two-line text there
-    -- (a price confirmation) keeps the box to itself.
+    nMoved = 0
+    if not ok then error(r1, 0) end
     if self.money and self.dialogue then
-      pcall(function()
-        local item = self.items and self.items[self.index]
-        if not (item and item.price and item.value) then return end
-        if not G.oneLineFooter(self.footer) then return end
-        local inv = self.game.save.inventory or {}
-        local n = tonumber(inv[item.value]) or 0
-        love.graphics.push("all")
-        love.graphics.setColor(0, 0, 0, 1)
-        Font.draw("\xc3\x97" .. tostring(n) .. " in bag", 8, 128)
-        love.graphics.pop()
-      end)
+      C.draw("shop_count.gen1", drawBagCount, self)
     end
     return r1, r2
   end)
@@ -824,6 +849,20 @@ end
 -- keeps it in (read from the imported Gen 2 data when the same item exists
 -- there), and LEFT/RIGHT turns the pocket.
 local POCKETS = { "ITEM", "BALL", "KEY_ITEM", "TM_HM" }
+
+-- the pocket name and arrows over the bag list; the caller pushes and pops
+-- the graphics state around it.  The arrows are drawn, not typed: not
+-- every cart font carries a left-pointing glyph.
+local function drawPocketHeader(Font, name)
+  local g = love.graphics
+  g.setColor(1, 1, 1, 1)
+  Font.drawBox(4, 0, 16, 3)
+  g.setColor(0, 0, 0, 1)
+  local w = Font.width(name)
+  Font.draw(name, 32 + math.floor((128 - w) / 2), 8)
+  g.polygon("fill", 44, 11, 48, 8, 48, 14)
+  g.polygon("fill", 148, 11, 144, 8, 144, 14)
+end
 local POCKET_NAMES = { ITEM = "ITEMS", BALL = "BALLS", KEY_ITEM = "KEY ITEMS", TM_HM = "TM/HM" }
 
 local gen2Items = nil
@@ -843,7 +882,7 @@ function G.detectGen2(mod)
     local ok, view = pcall(mod.datasets.open, mod.datasets, version)
     if ok and view and view.content and view.content.items then
       gen2Items = {}
-      pcall(function()
+      C.try("gen2_bag.pockets", function()
         for id, rec in view.content.items:each() do
           if type(rec) == "table" and type(rec.pocket) == "string" then
             gen2Items[id] = rec.pocket
@@ -924,7 +963,7 @@ function G.installBag(mod, ListMenu)
       l.swapIndex = nil
       if a and b and a ~= b and a.orderIndex and b.orderIndex then
         Bag.swap(game.save, a.orderIndex, b.orderIndex, game.data)
-        pcall(function() require("src.core.Sound").play(game.data, "Swap") end)
+        C.try("sfx.bag_swap", playSfx, game.data, "Swap")
       end
       rebuild()
     end
@@ -938,7 +977,7 @@ function G.installBag(mod, ListMenu)
           game.qolCompPocket = pocket
           self.index, self.scroll = 1, 0
           rebuild()
-          pcall(function() require("src.core.Sound").play(game.data, "Press_AB") end)
+          C.try("sfx.bag_pocket", playSfx, game.data, "Press_AB")
           return
         end
         if self.swapIndex and input:wasPressed("a") then
@@ -953,21 +992,15 @@ function G.installBag(mod, ListMenu)
     local baseDraw = list.draw
     list.draw = function(self)
       baseDraw(self)
-      pcall(function()
-        local g = love.graphics
-        g.push("all")
-        g.setColor(1, 1, 1, 1)
-        Font.drawBox(4, 0, 16, 3)
-        g.setColor(0, 0, 0, 1)
-        local name = POCKET_NAMES[POCKETS[pocket]] or ""
-        local w = Font.width(name)
-        Font.draw(name, 32 + math.floor((128 - w) / 2), 8)
-        -- the pocket arrows are drawn, not typed: not every cart font
-        -- carries a left-pointing glyph
-        g.polygon("fill", 44, 11, 48, 8, 48, 14)
-        g.polygon("fill", 148, 11, 144, 8, 144, 14)
-        g.pop()
-      end)
+      -- push / protected draw / pop: the pop runs even when the header
+      -- fails, so a broken font can never leave the graphics stack one
+      -- deeper every frame (up to 1.6 the pop was inside the protected
+      -- call and was skipped by any error before it)
+      local g = love.graphics
+      g.push("all")
+      local ok, err = pcall(drawPocketHeader, Font, POCKET_NAMES[POCKETS[pocket]] or "")
+      g.pop()
+      if not ok then C.warnOnce("gen2_bag.header", err) end
     end
     return list
   end)

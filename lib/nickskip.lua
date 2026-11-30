@@ -194,7 +194,7 @@ local function installGen3(mod)
     if skipping and op == "yesnobox" then
       skipping = false
       if Flags and vm and vm.store then
-        pcall(Flags.setVar, vm.store, vm.ctx, VAR_RESULT, 0)
+        C.try("nickskip.result", Flags.setVar, vm.store, vm.ctx, VAR_RESULT, 0)
       end
       return false
     end

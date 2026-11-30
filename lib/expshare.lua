@@ -137,7 +137,7 @@ local function evsOnly(ctx, mon, half)
   local species = foeSpecies(ctx)
   if not (P and species) then return end
   local before = half and snapshotEVs(mon) or nil
-  pcall(P.gainEVs, mon, species)
+  C.try("exp_share.evs", P.gainEVs, mon, species)
   if half then halveSince(mon, before) end
 end
 

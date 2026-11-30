@@ -5,7 +5,7 @@
 -- Required from install() alone, which main.lua calls on a Gen 2 boot.
 
 local V = ...
-local C, K, UI, D = V.core, V.common, V.ui, V.decap
+local C, K, D = V.core, V.common, V.decap
 
 local A = {}
 local G = { A = A }
@@ -13,6 +13,13 @@ local G = { A = A }
 local Strings = require("src.core.Strings")
 
 local function data(game) return (game and game.data) or V.data() end
+
+-- HIDDEN ITEM SHINE's drawer lives at the bottom of the file, after the
+-- install that wraps World.drawGround.  Declared here so that wrapper sees
+-- the local: up to 1.6 it named a global that was never set, the protected
+-- call swallowed "attempt to call a nil value", and Gold, Silver and
+-- Crystal never drew a sparkle.
+local drawShine
 
 local function speciesDef(game, mon)
   local d = data(game)
@@ -620,11 +627,15 @@ function G.install(mod)
 
   -- HIDDEN ITEM SHINE: on the ground pass (Gold draws at window scale s)
   local okH, HiddenItems = pcall(require, "src.world.gen2.HiddenItems")
+  local function groundShine(self, s)
+    if okH and C.on("hidden_shine") and self.map and self.camera then
+      C.draw("hidden_shine.gen2", drawShine, HiddenItems, self, s)
+    end
+  end
+  G._groundShine = groundShine
   C.patch(World, "drawGround", function(orig, self, s, ...)
     local r1, r2 = orig(self, s, ...)
-    if okH and C.on("hidden_shine") and self.map and self.camera then
-      pcall(drawShine, HiddenItems, self, s)
-    end
+    groundShine(self, s)
     return r1, r2
   end)
 
@@ -644,7 +655,7 @@ function G.install(mod)
   if okF and CardFlip then
     C.patch(CardFlip, "flip", function(orig, self, ...)
       if C.opt("gamble_odds") == "lucky" and type(self.deck) == "table" then
-        pcall(function()
+        C.try("gamble_odds.card_flip", function()
           local played, which = self.played or 0, self.which or 0
           local here = played * 2 + which + 1
           local there = played * 2 + (1 - which) + 1
@@ -672,7 +683,7 @@ function G.install(mod)
         self:finishSwitch()
       else
         self:beginSwitch(self.index)
-        pcall(self.playSfx, self, "Sfx_Read_Text_2")
+        C.try("sfx.party_select", self.playSfx, self, "Sfx_Read_Text_2")
       end
       return
     end
@@ -688,33 +699,37 @@ function G.install(mod)
   if okM and MartMenu then
     local Chrome = require("src.ui.gen2.Chrome")
     local PRICE_X = 10
+    local TIMES, IN_BAG = "\xc3\x97", " in bag"
+    -- drawn every frame the buy list is up: a named function (no closure
+    -- per frame) run through C.draw, which logs a failure once
+    local function drawBagCount(self)
+      local entry = self.entries and self.entries[self.index]
+      if not (entry and entry.id) then return end
+      local row = self.index - (self.scroll or 0)
+      if row < 1 or row > 4 then return end
+      local inv = (self.save and self.save.inventory) or {}
+      local n = tonumber(inv[entry.id]) or 0
+      local digits = tostring(n)
+      local count = TIMES .. digits
+      -- the price's first printed column
+      local priceAt = PRICE_X
+      if MartMenu.moneyText and entry.price then
+        local spaces = MartMenu.moneyText(entry.price):match("^( *)") or ""
+        priceAt = PRICE_X + #spaces
+      end
+      local len = #digits + 1 + #IN_BAG  -- × is one glyph
+      local ty = 4 + (row - 1) * 2 + 1
+      if 2 + len <= priceAt - 1 then
+        Chrome.print(count .. IN_BAG, 2, ty)
+      elseif 1 + len <= priceAt - 1 then
+        Chrome.print(count .. IN_BAG, 1, ty)
+      else
+        Chrome.print(count, 2, ty)
+      end
+    end
     C.patch(MartMenu, "drawBuyList", function(orig, self, ...)
       local r1, r2 = orig(self, ...)
-      pcall(function()
-        local entry = self.entries and self.entries[self.index]
-        if not (entry and entry.id) then return end
-        local row = self.index - (self.scroll or 0)
-        if row < 1 or row > 4 then return end
-        local inv = (self.save and self.save.inventory) or {}
-        local n = tonumber(inv[entry.id]) or 0
-        local count = "\xc3\x97" .. tostring(n)
-        local full = count .. " in bag"
-        -- the price's first printed column
-        local priceAt = PRICE_X
-        if MartMenu.moneyText and entry.price then
-          local spaces = MartMenu.moneyText(entry.price):match("^( *)") or ""
-          priceAt = PRICE_X + #spaces
-        end
-        local len = #tostring(n) + 1 + #" in bag"  -- × is one glyph
-        local ty = 4 + (row - 1) * 2 + 1
-        if 2 + len <= priceAt - 1 then
-          Chrome.print(full, 2, ty)
-        elseif 1 + len <= priceAt - 1 then
-          Chrome.print(full, 1, ty)
-        else
-          Chrome.print(count, 2, ty)
-        end
-      end)
+      C.draw("shop_count.gen2", drawBagCount, self)
       return r1, r2
     end)
   end
@@ -774,7 +789,7 @@ local function unfound(HiddenItems, self)
   return shineList
 end
 
-local function drawShine(HiddenItems, self, s)
+function drawShine(HiddenItems, self, s)
   local r = K.sparkleRadius()
   if not r then return end
   local list = unfound(HiddenItems, self)

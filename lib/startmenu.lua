@@ -409,7 +409,7 @@ function refreshOpen()
   if type(states) ~= "table" then return end
   for _, st in ipairs(states) do
     if type(st) == "table" and st.screenId == "Gen2StartMenu" and type(st.items) == "table" then
-      pcall(relist, st, rows)
+      C.try("startmenu.refresh_open", relist, st, rows)
     end
   end
 end

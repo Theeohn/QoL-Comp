@@ -15,7 +15,7 @@
 -- window's height.
 
 local V = ...
-local C, K, UI, D = V.core, V.common, V.ui, V.decap
+local C, K, D = V.core, V.common, V.decap
 
 local A = {}
 local G = { A = A }
@@ -50,6 +50,13 @@ local function bagOf(s)
   return s and (s.bag or s.inventory)
 end
 
+local function noop() end
+
+-- a menu sound, by its SE_ name (a named function: no closure per press)
+local function playSe3(name)
+  return require("src.core.game3.audio").playSe(require("src.core.game3.se_ids").resolve(name))
+end
+
 local function store()
   local Space = req("src.core.game3.scripting.space")
   if Space and Space.getStore then
@@ -64,11 +71,6 @@ local function versionId()
   if not (GV and GV.get) then return "" end
   local ok, id = pcall(GV.get)
   return ok and tostring(id or ""):lower() or ""
-end
-
-local function isRs()
-  local id = versionId()
-  return id == "ruby" or id == "sapphire"
 end
 
 local function isRse()
@@ -134,7 +136,11 @@ function A.canLearnLevel(_, mon, name)
 end
 
 -- the TM/HM item (289..346) whose machine teaches this move.  Walked once
--- per boot and kept: the walk is 58 lookups and the answer never changes.
+-- per session and kept: the walk is 58 lookups and the answer only changes
+-- with the game's data.  A walk that found nothing (the data not loaded
+-- yet) is not kept, and game.ready drops the table (G.install), so an
+-- early miss can no longer switch FIELD MOVES off for the whole session
+-- the way 1.6's never-reset cache could.
 local tmByMove = nil
 
 local function machineItem(name)
@@ -142,11 +148,16 @@ local function machineItem(name)
   local id = moveNum(name)
   if not (P and id) then return nil end
   if not tmByMove then
-    tmByMove = {}
+    local found, any = {}, false
     for i = 0, 57 do
       local ok, move = pcall(P.moveFromTmItem, 289 + i)
-      if ok and move then tmByMove[move] = { 289 + i, i } end
+      if ok and move then found[move] = { 289 + i, i }; any = true end
     end
+    if not any then
+      C.warnOnce("field_moves.tm_table", "no TM/HM moves found yet")
+      return nil
+    end
+    tmByMove = found
   end
   local hit = tmByMove[id]
   if not hit then return nil end
@@ -154,6 +165,7 @@ local function machineItem(name)
 end
 
 local function resetTmCache() tmByMove = nil end
+G._resetTmCache = resetTmCache
 
 function A.canLearnMachine(_, mon, name)
   local P = Pokemon()
@@ -286,7 +298,7 @@ function A.say(game, text, onDone)
     if ok then return end
   end
   local Message = req("src.ui.game3.message")
-  if Message and Message.show then pcall(Message.show, text, onDone or function() end) end
+  if Message and Message.show then C.try("message.show", Message.show, text, onDone or noop) end
 end
 
 local function speciesName(species)
@@ -308,7 +320,7 @@ end
 local function closeMessage()
   local Message = req("src.ui.game3.message")
   if Message and Message.isOpen and Message.isOpen() and Message.close then
-    pcall(Message.close)
+    C.try("message.close", Message.close)
   end
 end
 
@@ -479,7 +491,7 @@ local function openIntroPicker(st, goStep)
     end,
     onSelect = function(slot)
       if slot then commitLead(st, slot, goStep) end
-      pcall(PartyMenu.close)
+      C.try("choose_pkmn.close", PartyMenu.close)
       finish()
     end,
     onClose = function()
@@ -524,7 +536,7 @@ function G.installChooseLead(mod)
       local PartyMenu = req("src.ui.game3.party_menu")
       local game = V.game
       if PartyMenu and PartyMenu.isOpen and PartyMenu.isOpen() and game and game.input then
-        pcall(PartyMenu.handleInput, game.input)
+        C.try("choose_pkmn.input", PartyMenu.handleInput, game.input)
         return false
       end
       -- the screen closed without telling us
@@ -687,7 +699,7 @@ function G.installScreenInput(mod)
     local layer = type(top) == "table" and top.mod or nil
     if type(layer) == "table" and layer.qolCompScreen == true
         and type(layer.handleInput) == "function" and game and game.input then
-      pcall(layer.handleInput, game.input)
+      C.try("screen.input", layer.handleInput, game.input)
     end
   end)
 end
@@ -732,6 +744,13 @@ end
 
 local fsQuad, fsKey = nil, {}
 
+-- FULL SCREEN MENUS' scale: the largest that fits the window, kept to two
+-- decimal places and rounded down (C.floor2), so the scaled menu never
+-- overruns the window by a fraction of a pixel
+function G.fullScreenScale(ww, wh, menuW, menuH)
+  return C.floor2(math.min(ww / menuW, wh / menuH))
+end
+
 function G.installFullScreenMenus(mod)
   local Boot = req("src.ui.game3.boot")
   if Boot and type(Boot.draw) == "function" then
@@ -770,24 +789,26 @@ function G.installFullScreenMenus(mod)
     end
     -- the GBA screen is 240x160; a larger backing canvas is padding
     local menuW, menuH = math.min(240, cw), math.min(160, ch)
-    local scale = math.min(ww / menuW, wh / menuH)
+    local scale = G.fullScreenScale(ww, wh, menuW, menuH)
     local dw, dh = menuW * scale, menuH * scale
     -- one quad per canvas size, not a new one every frame
     if not (fsQuad and fsKey[1] == menuW and fsKey[2] == menuH and fsKey[3] == cw
         and fsKey[4] == ch) then
-      if fsQuad then pcall(fsQuad.release, fsQuad) end
+      if fsQuad then C.try("full_screen_menus.release", fsQuad.release, fsQuad) end
       fsQuad = g.newQuad(0, 0, menuW, menuH, cw, ch)
       fsKey[1], fsKey[2], fsKey[3], fsKey[4] = menuW, menuH, cw, ch
     end
     -- set each frame: the engine's own filters may change it between frames
-    pcall(canvas.setFilter, canvas, "nearest", "nearest")
+    C.try("full_screen_menus.filter", canvas.setFilter, canvas, "nearest", "nearest")
     g.push("all")
     g.origin()
     g.setScissor()
     g.setShader()
     g.setColor(1, 1, 1, 1)
     g.clear(0, 0, 0, 1)
-    g.draw(canvas, fsQuad, (ww - dw) / 2, (wh - dh) / 2, 0, scale, scale)
+    -- whole-pixel origin: a half-pixel offset under nearest filtering
+    -- makes some source columns one screen pixel wider than the rest
+    g.draw(canvas, fsQuad, math.floor((ww - dw) / 2), math.floor((wh - dh) / 2), 0, scale, scale)
     g.pop()
     return true
   end, -2500)
@@ -812,19 +833,27 @@ function G.installLongValues()
   local function ourPage()
     local m = MM._mgr
     if not (m and m.screen == "options" and type(m.optionRows) == "table") then return false end
-    for _, row in ipairs(m.optionRows) do
-      if row.id == "edit_start_menu" then return true end
+    local rows = m.optionRows
+    for i = 1, #rows do
+      if rows[i].id == "edit_start_menu" then return true end
     end
     return false
   end
   -- Window.printPx (every line of text the GBA games print) is only
   -- wrapped for the length of this mod's own options page draw, and put
   -- back straight after, so no other text pays for it.
+  -- one expanding wrapper per printPx it sits on, built when that printPx
+  -- is first seen rather than on every frame the page is drawn
+  local expandFor, expanded = nil, nil
   local function expanding(orig)
-    return function(text, px, py, opts, ...)
-      if px == VALUE_X and whole[text] then text = whole[text] end
-      return orig(text, px, py, opts, ...)
+    if orig ~= expandFor then
+      expandFor = orig
+      expanded = function(text, px, py, opts, ...)
+        if px == VALUE_X and whole[text] then text = whole[text] end
+        return orig(text, px, py, opts, ...)
+      end
     end
+    return expanded
   end
   C.patch(MM, "draw", function(orig, ...)
     if not ourPage() then return orig(...) end
@@ -841,6 +870,7 @@ G.LONG_VALUES = LONG_VALUES
 
 function G.install(mod)
   mod.events:on("game.ready", G._clearReqCache)
+  mod.events:on("game.ready", resetTmCache)
   K.install(mod, A)
   G.installScreenInput(mod)
   C.try("full_screen_menus.install", G.installFullScreenMenus, mod)
@@ -927,7 +957,7 @@ function G.install(mod)
 
   local function answerYes(vm)
     if Flags and vm and vm.store then
-      pcall(Flags.setVar, vm.store, vm.ctx, VAR_RESULT, 1)
+      C.try("nickskip.result", Flags.setVar, vm.store, vm.ctx, VAR_RESULT, 1)
     end
   end
 
@@ -986,7 +1016,7 @@ function G.install(mod)
   mod.events:on("script.ended", function()
     if restoreFlag then
       local st = store()
-      if Flags and st then pcall(Flags.setFlag, st, nil, restoreFlag, true) end
+      if Flags and st then C.try("rematch.restore_flag", Flags.setFlag, st, nil, restoreFlag, true) end
       restoreFlag = nil
     end
     K.pendingRematch = nil
@@ -1011,10 +1041,10 @@ function G.install(mod)
     -- the box asked nothing
     Message.show("Would you like a rematch?", { hold = true, done = function()
       Choice.yesNo(function(yes)
-        pcall(Message.close)
+        C.try("rematch.close", Message.close)
         if yes then
           local fid = Flags.trainerFlagId(tid)
-          pcall(Flags.setFlag, st, nil, fid, false)
+          C.try("rematch.clear_flag", Flags.setFlag, st, nil, fid, false)
           restoreFlag = fid
           if mode == "training" then
             local curve = isRse() and K.STORY_LEVELS.rse or K.STORY_LEVELS.frlg
@@ -1067,7 +1097,7 @@ function G.install(mod)
   if FieldEffects then
     C.patch(FieldEffects, "drawBehind", function(orig, camX, camY, ...)
       local r = orig(camX, camY, ...)
-      if C.on("hidden_shine") then pcall(drawShine, camX, camY) end
+      if C.on("hidden_shine") then C.draw("hidden_shine.gen3", drawShine, camX, camY) end
       return r
     end)
   end
@@ -1105,9 +1135,7 @@ function G.install(mod)
         if PartyMenu.mode == "list" and #party > 1 and (PartyMenu.cursor or 7) <= #party then
           PartyMenu.switchFrom = PartyMenu.cursor
           PartyMenu.mode = "switch"
-          pcall(function()
-            require("src.core.game3.audio").playSe(require("src.core.game3.se_ids").resolve("SE_SELECT"))
-          end)
+          C.try("sfx.party_select", playSe3, "SE_SELECT")
           return
         end
         if PartyMenu.mode == "switch" then
@@ -1132,30 +1160,43 @@ function G.install(mod)
   -- picked; this shows the same box while the cursor browses the list
   local ShopMenu = req("src.ui.game3.shop_menu")
   if ShopMenu and ShopMenu.draw then
+    -- the option tables Window.printPx and the font measure are handed,
+    -- made once: this draws every frame the buy list is up
+    local IN_BAG_VARS = { stringVars = { "\1" } }
+    local SMALL = { small = true }
+    -- the cart's "IN BAG:" label and its tail, looked up once per session
+    -- (game.ready drops it, so a language change is picked up)
+    local inBagLabel, inBagTail = nil, nil
+    mod.events:on("game.ready", function() inBagLabel, inBagTail = nil, nil end)
+    local function drawBagCount()
+      local items = ShopMenu._items or {}
+      local entry = items[ShopMenu.cursor or 0]
+      if entry == nil then return end
+      local id = type(entry) == "table" and (entry.id or entry.item or entry[1]) or entry
+      local Window = req("src.ui.game3.window")
+      local Bag = req("src.core.game3.bag")
+      local Font3 = req("src.ui.game3.frlg_font")
+      local s = ShopMenu._session or session()
+      local n = 0
+      if s and bagOf(s) then n = tonumber(Bag.get(bagOf(s), id)) or 0 end
+      local label, tail = inBagLabel, inBagTail
+      if not label then
+        local RomText = req("src.core.game3.rom_text")
+        local inBag = RomText.plain("gText_InBagVar1", IN_BAG_VARS)
+        label, tail = inBag:match("^(.-)%s*\1(.*)$")
+        -- only a real answer is kept; until the cart's text is there the
+        -- fallback is drawn and the lookup is tried again next frame
+        if label then inBagLabel, inBagTail = label, tail end
+      end
+      Window.stdFrame(Window.template(1, 11, 13, 2))
+      Window.printPx(label or "IN BAG:", 12, 89)
+      local countStr = tostring(n) .. (tail or "")
+      local cw = (Font3.measure and Font3.measure(countStr, SMALL)) or (6 * #countStr)
+      Window.printPx(countStr, math.max(64, 106 - cw), 89, SMALL)
+    end
     C.patch(ShopMenu, "draw", function(orig, ...)
       local r = orig(...)
-      if ShopMenu.mode == "buy" then
-        pcall(function()
-          local items = ShopMenu._items or {}
-          local entry = items[ShopMenu.cursor or 0]
-          if entry == nil then return end
-          local id = type(entry) == "table" and (entry.id or entry.item or entry[1]) or entry
-          local Window = req("src.ui.game3.window")
-          local Bag = req("src.core.game3.bag")
-          local FrlgFont = req("src.ui.game3.frlg_font")
-          local RomText = req("src.core.game3.rom_text")
-          local s = ShopMenu._session or session()
-          local n = 0
-          if s and bagOf(s) then n = tonumber(Bag.get(bagOf(s), id)) or 0 end
-          Window.stdFrame(Window.template(1, 11, 13, 2))
-          local inBag = RomText.plain("gText_InBagVar1", { stringVars = { "\1" } })
-          local label, tail = inBag:match("^(.-)%s*\1(.*)$")
-          Window.printPx(label or "IN BAG:", 12, 89)
-          local countStr = tostring(n) .. (tail or "")
-          local cw = (FrlgFont.measure and FrlgFont.measure(countStr, { small = true })) or (6 * #countStr)
-          Window.printPx(countStr, math.max(64, 106 - cw), 89, { small = true })
-        end)
-      end
+      if ShopMenu.mode == "buy" then C.draw("shop_count.gen3", drawBagCount) end
       return r
     end)
   end

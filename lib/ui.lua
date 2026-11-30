@@ -156,6 +156,12 @@ end
 
 local serial = 0
 
+-- a Gen 3 menu sound, by its SE_ name; run through C.try so a missing cue
+-- is logged once, not swallowed
+local function playSe3(name)
+  return require("src.core.game3.audio").playSe(require("src.core.game3.se_ids").resolve(name))
+end
+
 local function open3(game, spec)
   local Stack = require("src.ui.game3.stack")
   local Window = require("src.ui.game3.window")
@@ -170,9 +176,7 @@ local function open3(game, spec)
   -- (in a game the HUD drives the top layer, this one included)
   local layer = { isMenu = true, qolCompScreen = true }
   local function se(name)
-    pcall(function()
-      require("src.core.game3.audio").playSe(require("src.core.game3.se_ids").resolve(name))
-    end)
+    C.try("sfx.ui." .. tostring(name), playSe3, name)
   end
   function self.close(s)
     if not s.open then return end
