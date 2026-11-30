@@ -12,7 +12,7 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 love = love or require("tests.love_stub")
 
-local T = require("tests.modkit")
+require("tests.modkit")
 local Sdk = require("tests.modkit.sdk")
 
 local MOD = "mods/qol_comp"
@@ -161,7 +161,7 @@ for gen = 1, 3 do
     do
       local Runtime = require("src.mods.Runtime")
       local okRows, rows = pcall(Runtime.call, "ui.options.rows",
-        function(_, r) return r end, nil, { { id = "sound", label = "SOUND" } })
+        function(_, rr) return rr end, nil, { { id = "sound", label = "SOUND" } })
       local found
       for _, row in ipairs(okRows and type(rows) == "table" and rows or {}) do
         if row.id == "qol_comp" then found = row end
@@ -174,7 +174,7 @@ for gen = 1, 3 do
       end
       -- a second pass must not add it twice
       local _, again = pcall(Runtime.call, "ui.options.rows",
-        function(_, r) return r end, nil, rows)
+        function(_, rr) return rr end, nil, rows)
       local n = 0
       for _, row in ipairs(type(again) == "table" and again or {}) do
         if row.id == "qol_comp" then n = n + 1 end
@@ -581,7 +581,7 @@ for gen = 1, 3 do
       Window.printPx = stubPx
       local saveMgr = MM._mgr
       MM._mgr = { screen = "options", optionRows = { { id = "edit_start_menu" } } }
-      local okDraw, errDraw = pcall(MM.draw)
+      pcall(MM.draw)
       eq(Window.printPx, stubPx, "gen3 printPx is put back after the options page draws")
       MM._mgr = saveMgr
       Window.printPx = livePx
@@ -1140,7 +1140,6 @@ for gen = 1, 3 do
       elseif gen == 2 then
         local BoxMenu = require("src.ui.gen2.BoxMenu")
         local Chrome = require("src.ui.gen2.Chrome")
-        local Boxes2 = require("src.core.gen2.Boxes")
         local mon = { species = "PIDGEY", level = 5, nickname = "PIDGEY" }
         local save = { boxes = { { mon } }, currentBox = 1, boxNames = { "BOX1" },
           party = { { species = "CYNDAQUIL", level = 5 } } }
@@ -1369,6 +1368,41 @@ for gen = 1, 3 do
       love.timer = realTimer
     end
 
+    -- 1.61: Gen 2's ground pass really draws the sparkle (up to 1.6 it
+    -- called a drawShine global that was never set, and the protected call
+    -- hid the error)
+    if gen == 2 then
+      local HiddenItems = require("src.world.gen2.HiddenItems")
+      local realUnfound, realTimer = HiddenItems.unfound, love.timer
+      local g = love.graphics
+      local realRect = g.rectangle
+      local rects = 0
+      g.rectangle = function() rects = rects + 1 end
+      HiddenItems.unfound = function() return { { x = 3, y = 4 } } end
+      love.timer = { getTime = function() return 0.1 end }
+      local before = #I.core.warnings
+      setOpt(I, "hidden_shine", true)
+      I.arm._groundShine({ map = { def = {} }, events = {}, camera = { x = 0, y = 0 } }, 1)
+      check(rects >= 4, "gen2 HIDDEN ITEM SHINE draws a sparkle on the ground pass  (got "
+        .. rects .. " rectangles)")
+      eq(#I.core.warnings, before, "gen2 HIDDEN ITEM SHINE draws without a warning")
+      rects = 0
+      setOpt(I, "hidden_shine", false)
+      I.arm._groundShine({ map = { def = {} }, events = {}, camera = { x = 0, y = 0 } }, 1)
+      eq(rects, 0, "gen2 HIDDEN ITEM SHINE off draws nothing")
+      g.rectangle, HiddenItems.unfound, love.timer = realRect, realUnfound, realTimer
+    end
+
+    -- 1.61: Gen 3's TM table is dropped on game.ready, so a lookup made
+    -- before the data loaded cannot switch FIELD MOVES off for the session
+    if gen == 3 then
+      eq(type(I.arm._resetTmCache), "function", "gen3 TM table can be reset")
+      -- FULL SCREEN MENUS: the fit-the-window scale, two places, rounded down
+      eq(I.arm.fullScreenScale(1000, 700, 240, 160), 4.16, "gen3 full-screen scale rounds down to two places")
+      eq(I.arm.fullScreenScale(1366, 768, 240, 160), 4.8, "gen3 full-screen scale fits the height")
+      eq(I.arm.fullScreenScale(960, 640, 240, 160), 4, "gen3 full-screen scale keeps an exact fit")
+    end
+
     -- CENTER CAMERA on the Game Boy camera
     if gen ~= 3 then
       local Camera = require("src.render.Camera")
@@ -1461,7 +1495,6 @@ end
 -- start menu layout: reorder, hide, MODS never hidden, unknown rows keep place
 do
   local function items(...) local t = {} for i, k in ipairs({ ... }) do t[i] = { id = k, label = k } end return t end
-  local st = { order = {}, hidden = {}, known = {} }
   -- reach the module's state through apply's own learning
   SM.reset()
   local base = items("POKEDEX", "POKEMON", "BAG", "MODS", "SAVE")
@@ -1674,6 +1707,32 @@ do
   eq(S.SPEEDS.normal.hold, 19, "NORMAL holds 19 frames (14 x 1.35)")
   eq(S.SPEEDS.normal.rate, 11, "NORMAL repeats every 11 (8 x 1.35)")
 end
+
+-- 1.61: C.draw puts the caller's colour back when a draw fails part-way,
+-- and logs the failure once instead of swallowing it
+do
+  local C = I.core
+  local g = love.graphics
+  local realGet, realSet = g.getColor, g.setColor
+  local colour = { 0.5, 0.25, 0.75, 1 }
+  g.getColor = function() return colour[1], colour[2], colour[3], colour[4] end
+  g.setColor = function(r_, g_, b_, a_) colour = { r_, g_, b_, a_ or 1 } end
+  local before = #C.warnings
+  C.draw("test.draw_fail", function()
+    g.setColor(0, 0, 0, 1)
+    error("boom")
+  end)
+  eq(colour[1], 0.5, "C.draw restores the colour after a failed draw")
+  eq(#C.warnings, before + 1, "C.draw logs a failed draw")
+  C.draw("test.draw_fail", function() error("again") end)
+  eq(#C.warnings, before + 1, "C.draw logs each label only once")
+  g.getColor, g.setColor = realGet, realSet
+end
+
+-- 1.61: scale factors keep two decimal places, rounded down
+eq(I.core.floor2(2.3), 2.3, "floor2 keeps an exact two-place value (float noise absorbed)")
+eq(I.core.floor2(4.4999), 4.49, "floor2 rounds down to two places")
+eq(I.core.floor2(3), 3, "floor2 leaves whole numbers alone")
 
 -- REMATCH (TRAINING)
 eq(K.trainingAnchor(K.STORY_LEVELS[1], 3, { 20, 22 }), 29, "story level wins when the team is lower")

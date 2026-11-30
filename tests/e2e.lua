@@ -153,9 +153,9 @@ do
     local Font = require("src.render.Font")
     local drawn = {}
     local realDraw = Font.draw
-    Font.draw = function(text, x, y, ...)
-      drawn[#drawn + 1] = { text = tostring(text), x = x, y = y }
-      return realDraw(text, x, y, ...)
+    Font.draw = function(str, x, y, ...)
+      drawn[#drawn + 1] = { text = tostring(str), x = x, y = y }
+      return realDraw(str, x, y, ...)
     end
     local itemId
     for id, def in pairs(DATA.items or {}) do
@@ -164,12 +164,12 @@ do
     itemId = itemId or "POTION"
     game.save.inventory = { [itemId] = 6 }
     game.save.money = 3000
-    local list = ListMenu.new(game, nil, {
+    local shop = ListMenu.new(game, nil, {
       { label = "POTION", value = itemId, price = "\xc2\xa5300" },
       { cancel = true, label = "CANCEL" },
     }, { dialogue = true, itemBox = true, money = function() return 3000 end,
          footer = "Take your time.{DONE}" })
-    local okDraw, errDraw = pcall(list.drawItemBox, list)
+    local okDraw, errDraw = pcall(shop.drawItemBox, shop)
     check(okDraw, "e2e gen1 the buy list draws (" .. tostring(errDraw) .. ")")
     local hit
     for _, d in ipairs(drawn) do if d.text:find("in bag", 1, true) then hit = d end end
@@ -177,8 +177,8 @@ do
     eq(hit and hit.y, 128, "e2e gen1 on the clerk box's second line")
     -- a two-line clerk text keeps the box to itself
     drawn = {}
-    list.footer = "POTION?\nThat will be\vY300. OK?"
-    pcall(list.drawItemBox, list)
+    shop.footer = "POTION?\nThat will be\vY300. OK?"
+    pcall(shop.drawItemBox, shop)
     hit = nil
     for _, d in ipairs(drawn) do if d.text:find("in bag", 1, true) then hit = d end end
     eq(hit, nil, "e2e gen1 not over a two-line clerk text")
@@ -379,10 +379,10 @@ do
       save = game.save, party = game.save.party, facing = "up" }
     local realWorld = game.world
     game.world = { map = {}, player = {}, fieldContext = function(_, m)
-      local ctx = {}
-      for k, v in pairs(here) do ctx[k] = v end
-      ctx.mon = m
-      return ctx
+      local fctx = {}
+      for k, v in pairs(here) do fctx[k] = v end
+      fctx.mon = m
+      return fctx
     end }
     local function offered()
       local set = {}
