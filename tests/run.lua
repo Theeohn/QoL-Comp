@@ -1568,6 +1568,20 @@ do
   A.knows = function(_, id) return id == "TELEPORT" end
   check(K.eligibleMon(A, {}, { { species = "X" } }, "TELEPORT") ~= nil,
     "a Pokemon that knows the move can always use it")
+
+  -- 1.62: with Free Roam (1.4.0+, exports.fieldMoves) installed, FIELD MOVES
+  -- stands back: Free Roam adds the same rows itself
+  local Vm = I.V.mod
+  local realFind = Vm.find
+  Vm.find = function(id) if id == "Free-Roam" then return { exports = { fieldMoves = true } } end end
+  check(K.freeRoamFieldMoves() == true, "Free Roam's field moves are seen")
+  local fr = K.submenu(A, {}, { { label = "STATS", action = "stats" } }, { species = "X" }, {})
+  local moves = 0
+  for _, row in ipairs(fr) do if row.move ~= nil then moves = moves + 1 end end
+  eq(moves, 0, "FIELD MOVES adds no rows while Free Roam does")
+  Vm.find = function() return { exports = { fieldMoves = false } } end
+  check(K.freeRoamFieldMoves() == false, "an older Free Roam: FIELD MOVES works as before")
+  Vm.find = realFind
   I.core.opts.field_moves, I.core.opts.rename = false, false
 end
 
