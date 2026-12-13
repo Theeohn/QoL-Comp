@@ -173,12 +173,26 @@ function K.liveMon(A, game, given)
   return given
 end
 
+-- FIELD MOVES stands back while Free Roam (1.4.0 and up) is installed: it
+-- adds the same rows itself, always on, and would replace these anyway
+function K.freeRoamFieldMoves()
+  local mod = V.mod
+  if not (mod and type(mod.find) == "function") then return false end
+  local ok, found = pcall(mod.find, "Free-Roam")
+  return ok and type(found) == "table" and type(found.exports) == "table"
+    and found.exports.fieldMoves == true
+end
+
+local function fieldMovesOn()
+  return C.on("field_moves") and not K.freeRoamFieldMoves()
+end
+
 -- the whole submenu rewrite, after the rest of the chain has run
 function K.submenu(A, game, list, mon, ctx)
   if type(list) ~= "table" then return list end
   if (ctx and ctx.battle) or isEgg(A, mon) then return list end
   local phantom = {}
-  if C.on("field_moves") then
+  if fieldMovesOn() then
     local ok, learnable = pcall(K.learnableFieldMoves, A, game, mon)
     if ok then
       local at = fieldRowAfter(A, list)
@@ -463,7 +477,7 @@ function K.install(mod, A)
 
   mod.hooks:wrap("fieldmove.eligibility", function(next, moveId, ctx)
     local mon = next(moveId, ctx)
-    if mon or not C.on("field_moves") or type(ctx) ~= "table" then return mon end
+    if mon or not fieldMovesOn() or type(ctx) ~= "table" then return mon end
     local game = ctx.game or V.game
     local ok, found = pcall(K.eligibleMon, A, game, ctx.party, A.normalizeMove(moveId))
     if ok then return found end
