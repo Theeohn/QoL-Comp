@@ -3,6 +3,16 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.62] - 2026-12-13
+
+### Changed
+
+- FIELD MOVES stands back while Free Roam 1.4.0 or later is installed.
+  Free Roam now has the same field moves built in, always on. QoL Comp
+  sees Free Roam's `fieldMoves` export and adds no rows of its own, so no
+  move is listed twice. With an older Free Roam, or without it, FIELD
+  MOVES works as before.
+
 ## [1.61] - 2026-11-29
 
 A review pass: bug fixes, error reporting and per-frame cost. No option,

@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.61.0.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.62.0.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.61.0.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.62.0.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -59,7 +59,7 @@ is kept).
 | `DECAPITALIZATION` | OFF / ON | Changes ALL-CAPS text to normal case in dialogue, battles and menus. |
 | `EXP SHARE` | OFF / ON (GEN2) / ON (GEN6) | ON (GEN2): the next Pokémon in the party also gets half the EXP and EVs. ON (GEN6): the whole team shares the EXP, and catching pays out too. |
 | `FAST POKECENTER` | OFF / FAST / NOW | FAST: the nurse's first line, then straight to healing. NOW: heals with no text at all. Either way you're turned away from the counter afterwards. |
-| `FIELD MOVES` | OFF / ON | A Pokémon can use a field move it doesn't know, if you have the TM/HM, it could learn the move, and the move would work right where you are. |
+| `FIELD MOVES` | OFF / ON | A Pokémon can use a field move it doesn't know, if you have the TM/HM, it could learn the move, and the move would work right where you are. With Free Roam 1.4.0 or later installed this does nothing: Free Roam has the same field moves built in, always on. |
 | `FULL SCREEN MENUS` | OFF / ON | *Gen 3 only.* Full-screen menus (bag, party, summary, Pokédex, PC) are scaled up to the window's height. |
 | `GAMBLE ODDS` | NORMAL / LUCKY | LUCKY makes the Game Corner pay out about twice as often. |
 | `HIDDEN ITEM SHINE` | OFF / ON | A small twinkle shows where a hidden item is. |
@@ -111,7 +111,11 @@ IT?" → "What is it?"). Abbreviations keep their capitals (TM, HM, PKMN, HP, PP
 PC, ID, OK), and so does any word with a digit in it (TM01, B1F). No word
 changes length, so nothing moves or re-wraps. Braille is left alone.
 
-**Field Moves.** The move appears in the Pokémon's party menu only when it
+**Field Moves.** With [Free Roam](https://github.com/Theeohn/Free-Roam)
+1.4.0 or later installed, Free Roam adds these rows itself (always on, the
+same rules), and this toggle stands back so no move is listed twice.
+
+The move appears in the Pokémon's party menu only when it
 would work right now, decided by the game's own check: SURF facing water,
 WATERFALL / WHIRLPOOL facing one, DIVE on a dive spot, CUT facing a cuttable
 tree, HEADBUTT facing a Headbutt tree, ROCK SMASH facing a breakable rock,

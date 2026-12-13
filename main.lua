@@ -203,7 +203,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.61"
+mod.exports.version = "1.62"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 mod.exports._internal = {
