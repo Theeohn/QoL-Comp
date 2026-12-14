@@ -68,6 +68,8 @@ local function generation()
   if ok and GameVersion and type(GameVersion.generation) == "function" then
     local g = GameVersion.generation()
     if g == 2 or g == 3 then return g end
+  elseif not ok and mod.log and mod.log.warn then
+    mod.log:warn("generation: %s", tostring(GameVersion))
   end
   return 1
 end
@@ -133,6 +135,8 @@ function V.data() return V.game and V.game.data end
 V.core = V.require("core")
 V.core.refresh()
 V.decap = V.require("decap")
+-- decap is pure Lua with no engine access, so it is handed its logger
+V.decap.onError = function(err) V.core.warnOnce("decap.convert", err) end
 V.ui = V.require("ui")
 V.common = V.require("common")
 V.startmenu = V.require("startmenu")
@@ -203,7 +207,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.62"
+mod.exports.version = "1.7.0"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 mod.exports._internal = {

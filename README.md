@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.62.0.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.0.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.62.0.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.0.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -208,7 +208,7 @@ and the field itself are drawn as normal. If you also use
 | Change | Games |
 | --- | --- |
 | **Shop bag count:** the highlighted item in a shop shows how many you already have, as "×6 in bag". | all |
-| **SELECT quick switch:** in the party menu, SELECT on a Pokémon, then A or SELECT on another, swaps them. B cancels. | all |
+| **SELECT quick switch:** in the party menu, SELECT on a Pokémon, then A or SELECT on another, swaps them. B cancels. Stands down while WoobOS is installed. | all |
 | **Bigger bag:** up to 999 of an item in one stack. On Gen 1/2 the item pocket also holds 255 different items. | all |
 | **EXP bar:** in battle under your HP bar, and in the party menu. | Red/Blue/Yellow |
 | **Caught icon:** a ball marker next to wild Pokémon you already own. | Red/Blue/Yellow |

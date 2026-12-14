@@ -3,6 +3,29 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.0] - 2026-12-13
+
+Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).
+
+### Changed
+- SELECT quick switch stands down while WoobOS is installed, on every game.
+  It is meant for the game's own party menu.
+- Every fallback after an engine error now writes one warning to the log
+  instead of staying silent.
+
+### Fixed
+- CHOOSE PKMN, Gold / Silver / Crystal with WoobOS: A now closes the lead
+  list after sending the pick.
+- CHOOSE PKMN, GBA games: the "Go!" line is no longer skipped after a pick.
+- CHOOSE PKMN, Red / Blue / Yellow: picking a fainted Pokemon no longer
+  errors; it says why and asks again.
+- CHOOSE PKMN, GBA double battles: the partner's Pokemon can no longer be
+  picked as the lead too (it would have been on the field twice).
+- CHOOSE PKMN, GBA games: a refused pick shows the game's own message instead
+  of the word "fainted" or "egg".
+- RENAME and RELEARN, GBA games: they now change the real Pokemon when another
+  mod also hooks the party menu.
+
 ## [1.62] - 2026-12-13
 
 ### Changed
