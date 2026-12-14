@@ -412,6 +412,7 @@ end
 
 for _, family in ipairs({ "frlg", "rse" }) do
   local r = Sdk.loadMod(MOD, { generation = 3, data = Sdk.gen3Data() })
+  addApi3Neighbour(r)
   local I = r.loader.exports.qol_comp._internal
   I.core.opts.rename, I.core.opts.relearn_moves = true, true
   I.core.refresh()

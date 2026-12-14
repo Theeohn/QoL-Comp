@@ -301,6 +301,79 @@ for gen = 1, 3 do
         "gen1 a later visit has only the greeting")
     end
 
+    -- Gen 1: a fainted pick is refused in the game's words and asked again
+    -- (up to 1.62 this called a method the battle screen does not have)
+    if gen == 1 then
+      local BattleState = require("src.battle.BattleState")
+      local asked, opts, said, again
+      local a, b = { hp = 9 }, { hp = 9 }
+      local fainted = { hp = 0 }
+      r.data.text = r.data.text or {}
+      local realText = rawget(r.data.text, "_NoWillText")
+      r.data.text._NoWillText = "NO WILL"
+      local battle = setmetatable({ kind = "trainer", data = r.data,
+        player = { mon = a, name = "A" },
+        game = { save = { party = { a, b, fainted } } },
+        queue = { { text = "Go! A!" } },
+        sendOutText = function(_, name) return "Go! " .. name .. "!" end,
+        buildScreen = function(_, _, o) opts = o; asked = (asked or 0) + 1; return {} end,
+        sayNext = function(_, text) said = text end,
+        uiNext = function(_, fn) again = fn end,
+      }, { __index = BattleState })
+      setOpt(I, "choose_pkmn", "trainer")
+      r.loader.events:emit("battle.started", { battle = battle })
+      local row = battle.queue[1]
+      check(row and row.ui ~= nil, "gen1 the lead list is queued")
+      if row and row.ui then
+        row.ui()
+        local ok, err = pcall(opts.onSwitch, fainted)
+        check(ok, "gen1 a fainted pick does not error (" .. tostring(err) .. ")")
+        check(tostring(said):find("NO WILL", 1, true) ~= nil, "gen1 and says why")
+        if again then again() end
+        eq(asked, 2, "gen1 and the list comes back")
+      end
+      r.data.text._NoWillText = realText
+      setOpt(I, "choose_pkmn", "off")
+    end
+
+    -- SELECT quick switch on the real party menu: it starts a swap in the
+    -- plain game and leaves SELECT alone while WoobOS is installed
+    do
+      local V = I.V
+      local real = V.mod.find
+      for _, woob in ipairs({ false, true }) do
+        V.mod.find = function(id)
+          if woob and id == "woob_os" then return { id = id, exports = {} } end
+          return nil
+        end
+        local input = { wasPressed = function(_, btn) return btn == "select" end,
+          isDown = function() return false end }
+        local party = { { hp = 5 }, { hp = 5 } }
+        local started = false
+        if gen == 3 then
+          local PartyMenu = require("src.ui.game3.party_menu")
+          local keep = { PartyMenu._session, PartyMenu.mode, PartyMenu.cursor, PartyMenu.switchFrom }
+          PartyMenu._session, PartyMenu.mode, PartyMenu.cursor = { party = party }, "list", 1
+          PartyMenu.switchFrom = nil
+          pcall(PartyMenu.handleInput, input)
+          started = PartyMenu.mode == "switch" and PartyMenu.switchFrom == 1
+          PartyMenu._session, PartyMenu.mode, PartyMenu.cursor, PartyMenu.switchFrom =
+            keep[1], keep[2], keep[3], keep[4]
+        else
+          local PartyMenu = require(gen == 1 and "src.ui.PartyMenu" or "src.ui.gen2.PartyMenu")
+          local menu = { game = { input = input, data = r.data, save = { party = party } },
+            party = party, index = 1, wantsSubmenu = true,
+            isCancel = function() return false end, playSfx = function() end,
+            beginSwitch = function(m, i) m.switchFrom = i end }
+          pcall(PartyMenu.update, menu, 1 / 60)
+          started = (gen == 1 and menu.swapFrom or menu.switchFrom) == 1
+        end
+        eq(started, not woob, ("gen%d SELECT quick switch %s"):format(gen,
+          woob and "stands down with WoobOS" or "starts a swap without it"))
+      end
+      V.mod.find = real
+    end
+
     -- the lead pick's seam, per generation
     if gen == 2 then
       local screen = { queue = { { kind = "message" }, { kind = "sendout" } } }
@@ -312,6 +385,57 @@ for gen = 1, 3 do
       eq(I.arm.legalLead({ hp = 0 }), false, "gen2 a fainted mon cannot lead")
       eq(I.arm.legalLead({ hp = 5, isEgg = true }), false, "gen2 nor an egg")
       eq(I.arm.legalLead({ hp = 5 }), true, "gen2 a healthy one can")
+
+      -- the list closes on its first answer, also when a mod's own screen
+      -- stands over the list's state and hears the pop (WoobOS)
+      for _, covered in ipairs({ false, true }) do
+        local how = covered and "gen2 (screen over the list) " or "gen2 "
+        local Screens = require("src.ui.Screens")
+        local realPush = Screens.push
+        local stack = { states = {} }
+        function stack:top() return self.states[#self.states] end
+        function stack:pop()
+          local st = table.remove(self.states)
+          if st and st.exit then st.exit() end
+          return st
+        end
+        local picker, opts = {}, nil
+        Screens.push = function(game, _, o)
+          opts = o
+          table.insert(game.stack.states, picker)
+          if covered then
+            table.insert(game.stack.states, { exit = function()
+              for i, st in ipairs(stack.states) do
+                if st == picker then table.remove(stack.states, i) break end
+              end
+            end })
+          end
+          return picker
+        end
+        local a, b = { hp = 5 }, { hp = 5 }
+        local battle = { party = { a, b }, player = a, playerIndex = 1, turn = 0,
+          syncSides = function() end }
+        local under, advances = {}, 0
+        local screen = { battle = battle, phase = "intro", game = { stack = stack },
+          queue = { { kind = "sendout" } },
+          advanceQueue = function() advances = advances + 1 end }
+        stack.states[1] = under
+        setOpt(I, "choose_pkmn", "trainer")
+        r.loader.events:emit("battle.started", { battle = battle, kind = "trainer" })
+        r.loader.events:emit("screen.pushed", { state = screen })
+        screen:advanceQueue()
+        Screens.push = realPush
+        check(opts ~= nil, how .. "the lead list opens")
+        if opts then
+          opts.onChoose(2, b)
+          eq(battle.player, b, how .. "A sends the pick")
+          check(#stack.states == 1 and stack:top() == under, how .. "A closes the list")
+          opts.onCancel()
+          eq(advances, 1, how .. "a second answer does not advance the intro again")
+          eq(stack:top(), under, how .. "nor pop what is underneath")
+        end
+        setOpt(I, "choose_pkmn", "off")
+      end
     end
     if gen == 3 then
       local steps = {
@@ -336,6 +460,62 @@ for gen = 1, 3 do
       eq(at2, 1, "gen3 the throw is the fallback anchor")
       eq(I.arm.introSendOutIndex({ { kind = "msg", data = {} } }, st), nil,
         "gen3 an intro with neither is left alone")
+
+      -- the party list calls onClose and then onSelect: the intro moves one
+      -- step, onto "Go!", not past it
+      do
+        local Ui = require("src.core.game3.battle.ui")
+        local realOpen, answer = Ui.openPartyMenu, nil
+        Ui.openPartyMenu = function(_, _, o) answer = o end
+        IntroSeq._steps = { { kind = "qol_comp_choose_lead", data = {} },
+          { kind = "msg", data = { text = "GOLINE" } }, { kind = "player_throw", data = {} } }
+        IntroSeq._i, IntroSeq._waitingGen = 1, false
+        IntroSeq.update()
+        Ui.openPartyMenu = realOpen
+        check(answer ~= nil, "gen3 the lead list opens")
+        if answer then
+          answer.onClose()
+          answer.onSelect(nil)
+          eq(IntroSeq._i, 2, "gen3 the Go! step is next after a pick")
+          eq(IntroSeq._waitingGen, false, "gen3 and the intro is running again")
+        end
+        IntroSeq.reset()
+      end
+
+      -- double battles: the partner's Pokemon cannot also lead, and a
+      -- refusal is a sentence, not the word "fainted"
+      do
+        local Ui = require("src.core.game3.battle.ui")
+        local realOpen, answer = Ui.openPartyMenu, nil
+        Ui.openPartyMenu = function(_, _, o) answer = o end
+        local party = { { hp = 9 }, { hp = 9 }, { hp = 9 }, { hp = 0 } }
+        local mine, theirs = { partyIndex = 1 }, { partyIndex = 2 }
+        local dbl = { double = true, playerParty = party, player = mine, absent = {},
+          battlers = { [0] = mine, [2] = theirs } }
+        eq(I.arm.canLead(dbl, 1), true, "gen3 doubles: the current lead can stay")
+        eq(I.arm.canLead(dbl, 2), false, "gen3 doubles: the partner's Pokemon cannot also lead")
+        eq(I.arm.canLead(dbl, 3), true, "gen3 doubles: a benched one can lead")
+        eq(I.arm.canLead(dbl, 4), false, "gen3 a fainted one cannot")
+        local single = { playerParty = party, player = mine }
+        eq(I.arm.canLead(single, 2), true, "gen3 singles: the second can lead")
+        local Battle = require("src.core.game3.battle")
+        local realSt = Battle._st
+        Battle._st = dbl
+        IntroSeq._steps = { { kind = "qol_comp_choose_lead", data = {} } }
+        IntroSeq._i, IntroSeq._waitingGen = 1, false
+        IntroSeq.update()
+        Ui.openPartyMenu, Battle._st = realOpen, realSt
+        if answer then
+          for _, pi in ipairs({ 2, 4 }) do
+            local why = answer.validate(pi)
+            check(type(why) == "string" and #why > 10,
+              "gen3 slot " .. pi .. " is refused in a sentence (" .. tostring(why) .. ")")
+          end
+          eq(answer.validate(3), nil, "gen3 doubles: a benched pick is accepted")
+          answer.onClose()
+        end
+        IntroSeq.reset()
+      end
     end
 
     -- LOW HP BEEP: OFF (MUTED) keeps the siren from starting, ON (BEEPS)
