@@ -30,7 +30,7 @@ local reqCache = {}
 local function req(name)
   local m = reqCache[name]
   if m then return m end
-  local ok, mod = pcall(require, name)
+  local ok, mod = C.check(name, require, name)
   if ok and type(mod) == "table" then
     reqCache[name] = mod
     return mod
@@ -52,6 +52,13 @@ end
 
 local function noop() end
 
+-- the party lives on the session here (lib/common.lua K.liveMon)
+function A.party()
+  local PartyMenu = req("src.ui.game3.party_menu")
+  local s = session() or (PartyMenu and PartyMenu._session)
+  return s and s.party or nil
+end
+
 -- a menu sound, by its SE_ name (a named function: no closure per press)
 local function playSe3(name)
   return require("src.core.game3.audio").playSe(require("src.core.game3.se_ids").resolve(name))
@@ -60,7 +67,7 @@ end
 local function store()
   local Space = req("src.core.game3.scripting.space")
   if Space and Space.getStore then
-    local ok, st = pcall(Space.getStore)
+    local ok, st = C.check("store", Space.getStore)
     if ok and st then return st, Space end
   end
   return Space and Space.store, Space
@@ -69,7 +76,7 @@ end
 local function versionId()
   local GV = req("src.core.GameVersion")
   if not (GV and GV.get) then return "" end
-  local ok, id = pcall(GV.get)
+  local ok, id = C.check("version", GV.get)
   return ok and tostring(id or ""):lower() or ""
 end
 
@@ -113,7 +120,7 @@ end
 local function speciesOf(mon)
   local P = Pokemon()
   if P and P.speciesOf then
-    local ok, sp = pcall(P.speciesOf, mon)
+    local ok, sp = C.check("species_of", P.speciesOf, mon)
     if ok and sp then return tonumber(sp) end
   end
   return tonumber(mon.species)
@@ -150,7 +157,7 @@ local function machineItem(name)
   if not tmByMove then
     local found, any = {}, false
     for i = 0, 57 do
-      local ok, move = pcall(P.moveFromTmItem, 289 + i)
+      local ok, move = C.check("field_moves.tm_item", P.moveFromTmItem, 289 + i)
       if ok and move then found[move] = { 289 + i, i }; any = true end
     end
     if not any then
@@ -178,7 +185,7 @@ function A.holdsMachineFor(_, name)
   local Bag = req("src.core.game3.bag")
   local bag = bagOf()
   if not (item and Bag and bag) then return false end
-  local ok, has = pcall(Bag.has, bag, item, 1)
+  local ok, has = C.check("field_moves.bag", Bag.has, bag, item, 1)
   return ok and has == true
 end
 
@@ -291,7 +298,7 @@ function A.label(s) return LABELS[s] or s end
 function A.say(game, text, onDone)
   local PartyMenu = req("src.ui.game3.party_menu")
   if PartyMenu and PartyMenu.isOpen and PartyMenu.isOpen() and PartyMenu.showMessage then
-    local ok = pcall(PartyMenu.showMessage, text, function()
+    local ok = C.check("say.gen3", PartyMenu.showMessage, text, function()
       PartyMenu.mode = "list"
       if onDone then onDone() end
     end)
@@ -304,14 +311,14 @@ end
 local function speciesName(species)
   local P = Pokemon()
   if not (P and P.name) then return nil end
-  local ok, name = pcall(P.name, species)
+  local ok, name = C.check("species_name", P.name, species)
   return ok and type(name) == "string" and name ~= "" and name or nil
 end
 
 local function monName(mon)
   local P = Pokemon()
   if P and P.displayName then
-    local ok, name = pcall(P.displayName, mon)
+    local ok, name = C.check("display_name", P.displayName, mon)
     if ok and type(name) == "string" and name ~= "" then return name end
   end
   return mon.nickname or speciesName(speciesOf(mon)) or "?"
@@ -376,7 +383,7 @@ local function relearnerModule()
   local Profile = req("src.core.game3.profile")
   local family
   if Profile and Profile.family then
-    local ok, f = pcall(Profile.family, s)
+    local ok, f = C.check("profile.family", Profile.family, s)
     if ok then family = f end
   end
   if family == nil then family = isRse() and "rse" or "frlg" end
@@ -391,7 +398,7 @@ function A.relearn(game, mon)
   if not (Relearner and Relearner.show) then error("the Move Relearner screen was not found", 0) end
   local MoveLearn = req("src.core.game3.move_learn")
   if MoveLearn and MoveLearn.relearnableMoves then
-    local ok, moves = pcall(MoveLearn.relearnableMoves, mon)
+    local ok, moves = C.check("relearn.list", MoveLearn.relearnableMoves, mon)
     if ok and type(moves) == "table" and #moves == 0 then
       A.say(game, monName(mon) .. " has no moves\nto relearn.")
       return
@@ -406,6 +413,46 @@ local function legalLead(mon)
 end
 
 G.legalLead = legalLead
+
+-- May party slot `pi` lead as battler 0?  In a double battle the partner's
+-- Pokemon is already going out, and a slot that belongs to an ally is not
+-- the player's to send.
+local function canLead(st, pi)
+  local mon = st and st.playerParty and st.playerParty[pi]
+  if not legalLead(mon) then return false end
+  if st.player and st.player.partyIndex == pi then return true end
+  if st.double then
+    local State = req("src.core.game3.battle.state")
+    if State then
+      local partner = State.battler(st, 2)
+      if partner and partner.partyIndex == pi and not State.isAbsent(st, 2) then return false end
+      if State.ownsSlot and not State.ownsSlot(st, 0, pi) then return false end
+    end
+  end
+  return true
+end
+
+G.canLead = canLead
+
+-- the party screen prints whatever the validator hands back, so a refusal is
+-- the game's own line for it
+local function refusal(st, pi)
+  if canLead(st, pi) then return nil end
+  local Commands = req("src.core.game3.battle.commands")
+  if Commands and Commands.switchError then
+    local ok, why = C.check("choose_pkmn.refusal", Commands.switchError, st, pi, true, st.double and 0 or nil)
+    if ok and type(why) == "string" then return why end
+  end
+  return "That POK\195\169MON can't battle!"
+end
+
+local function enoughChoices(st)
+  local n = 0
+  for pi = 1, 6 do
+    if canLead(st, pi) then n = n + 1 end
+  end
+  return n >= 2
+end
 
 -- CHOOSE PKMN.
 --
@@ -426,7 +473,7 @@ local chooser = { open = false }
 local function introSendOutIndex(steps, st)
   local IntroSeq = req("src.core.game3.battle.intro_seq")
   if not (IntroSeq and type(steps) == "table") then return nil end
-  local okText, goText = pcall(IntroSeq.sendOutText, st, "player")
+  local okText, goText = C.check("choose_pkmn.send_text", IntroSeq.sendOutText, st, "player")
   for i, step in ipairs(steps) do
     if type(step) == "table" and step.kind == "msg" then
       local text = step.data and step.data.text
@@ -457,10 +504,10 @@ local function commitLead(st, slot, goStep)
     st.enemy.participants[before] = nil
   end
   if State.trackParticipant then State.trackParticipant(st, st.enemy, slot) end
-  if st.double and State.resetSentPokes then pcall(State.resetSentPokes, st) end
+  if st.double and State.resetSentPokes then C.check("choose_pkmn.sent_mons", State.resetSentPokes, st) end
   if goStep and goStep.data then
     local IntroSeq = req("src.core.game3.battle.intro_seq")
-    local ok, text = pcall(IntroSeq.sendOutText, st, "player")
+    local ok, text = C.check("choose_pkmn.send_text", IntroSeq.sendOutText, st, "player")
     if ok and type(text) == "string" then goStep.data.text = text end
   end
   return true
@@ -470,9 +517,14 @@ local function openIntroPicker(st, goStep)
   local Ui = req("src.core.game3.battle.ui")
   local PartyMenu = req("src.ui.game3.party_menu")
   if not (Ui and Ui.openPartyMenu and PartyMenu) then return false end
-  local party = st and st.playerParty or {}
   chooser.open, chooser.st = true, st
+  -- The list closes (onClose) before it hands over the pick (onSelect), so
+  -- both land here: only the first may move the intro on, or the "Go! X!"
+  -- step after the marker is skipped.
+  local finished = false
   local function finish()
+    if finished then return end
+    finished = true
     chooser.open, chooser.st = false, nil
     local IntroSeq = req("src.core.game3.battle.intro_seq")
     if IntroSeq then
@@ -481,14 +533,8 @@ local function openIntroPicker(st, goStep)
     end
   end
   chooser.finish = finish
-  local ok = pcall(Ui.openPartyMenu, st, 0, {
-    validate = function(pi)
-      local mon = party[pi]
-      if not mon then return "cannot" end
-      if A.isEgg(mon) then return "egg" end
-      if (tonumber(mon.hp) or 0) <= 0 then return "fainted" end
-      return nil
-    end,
+  local ok = C.check("choose_pkmn.open", Ui.openPartyMenu, st, 0, {
+    validate = function(pi) return refusal(st, pi) end,
     onSelect = function(slot)
       if slot then commitLead(st, slot, goStep) end
       C.try("choose_pkmn.close", PartyMenu.close)
@@ -519,7 +565,7 @@ function G.installChooseLead(mod)
     local kind = st.wild and "wild" or "trainer"
     if st.link or st.pokedude or st.oldManTutorial or st.safari then return started end
     if not K.chooseWanted(kind) then return started end
-    if not K.enoughLeads(st.playerParty, legalLead) then return started end
+    if not enoughChoices(st) then return started end
     local steps = IntroSeq._steps
     local at, goStep = introSendOutIndex(steps, st)
     if not at then
@@ -562,7 +608,7 @@ local function badgeCount()
   local Flags = req("src.core.game3.scripting.flags")
   local st = store()
   if not (Flags and st and Flags.countBadges) then return 0 end
-  local ok, n = pcall(Flags.countBadges, st)
+  local ok, n = C.check("badge_count", Flags.countBadges, st)
   return ok and tonumber(n) or 0
 end
 
@@ -783,7 +829,7 @@ function G.installFullScreenMenus(mod)
     local ww = tonumber(ctx.ww) or g.getWidth()
     local wh = tonumber(ctx.wh) or g.getHeight()
     local canvas = ctx.uiCanvas
-    local okD, cw, ch = pcall(canvas.getDimensions, canvas)
+    local okD, cw, ch = C.check("full_screen_menus.size", canvas.getDimensions, canvas)
     if not okD or not cw or ww <= 0 or wh <= 0 or cw <= 0 or ch <= 0 then
       return next(renderer, ctx)
     end
@@ -1031,7 +1077,7 @@ function G.install(mod)
     local st, Space = store()
     local ctx = Space and Space.vm and Space.vm.ctx
     if not tid or tonumber(tid) == 0 or not st then return next(game, eo) end
-    local okD, beaten = pcall(TrainerSight.isDefeated, eo, st, ctx)
+    local okD, beaten = C.check("rematch.beaten", TrainerSight.isDefeated, eo, st, ctx)
     if not (okD and beaten) then return next(game, eo) end
     local Message = req("src.ui.game3.message")
     local Choice = req("src.ui.game3.choice")
@@ -1129,7 +1175,7 @@ function G.install(mod)
     C.patch(PartyMenu, "handleInput", function(orig, input, ...)
       local plain = input and not PartyMenu._battle and not PartyMenu._item
         and not PartyMenu._onChoose and not PartyMenu._onSelect
-      if plain and input:wasPressed("select") then
+      if plain and input:wasPressed("select") and not K.woobOS() then
         local party = (PartyMenu._session and PartyMenu._session.party)
           or (session() and session().party) or {}
         if PartyMenu.mode == "list" and #party > 1 and (PartyMenu.cursor or 7) <= #party then

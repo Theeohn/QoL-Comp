@@ -49,7 +49,7 @@ local function runFrames(next, frames, ctx)
       and not ctx.surfing and not ctx.slope and not ctx.downhill then
     local input = ctx.input
     local ok, held = false, false
-    if type(input) == "table" and input.isDown then ok, held = pcall(input.isDown, input, "b") end
+    if type(input) == "table" and input.isDown then ok, held = C.check("running_shoes.input", input.isDown, input, "b") end
     if ok and held then
       local n = tonumber(out) or 16
       out = math.max(1, math.floor(n / K.RUN_DIVISOR))
@@ -149,6 +149,35 @@ end
 -- landed on that copy and the party never changed.  The party menu itself
 -- is the authority: the open menu's party[index] is the Pokemon the player
 -- picked.
+
+-- what tells one party member from another, read off the Pokemon itself or,
+-- for an API 3 copy, off the untouched record the copy carries in `native`
+local function identity(mon)
+  local m = type(mon.native) == "table" and mon.native or mon
+  local dvs = type(m.dvs) == "table" and m.dvs or {}
+  if not (m.personality or m.exp or m.experience or next(dvs)) then return nil end
+  local parts = { m.personality, m.otId, m.exp or m.experience, m.level, m.nickname,
+    dvs.atk or dvs.attack, dvs.def or dvs.defense, dvs.spd or dvs.speed,
+    dvs.spc or dvs.special }
+  for i = 1, 9 do parts[i] = tostring(parts[i]) end
+  return table.concat(parts, "|")
+end
+
+-- the one party member a copy was made from; nil when there is none or more
+-- than one (better to change nothing than the wrong Pokemon)
+local function originalOf(party, given)
+  local id = identity(given)
+  if not id then return nil end
+  local found
+  for _, m in ipairs(party) do
+    if identity(m) == id then
+      if found then return nil end
+      found = m
+    end
+  end
+  return found
+end
+
 function K.liveMon(A, game, given)
   local stack = type(game) == "table" and game.stack or nil
   local states = type(stack) == "table" and stack.states or nil
@@ -164,11 +193,13 @@ function K.liveMon(A, game, given)
       end
     end
   end
-  local party = type(game) == "table" and game.save and game.save.party or nil
-  if type(party) == "table" then
+  local party = A.party and A.party()
+    or type(game) == "table" and game.save and game.save.party or nil
+  if type(party) == "table" and type(given) == "table" then
     for _, m in ipairs(party) do
       if m == given then return m end
     end
+    return originalOf(party, given) or given
   end
   return given
 end
@@ -178,9 +209,18 @@ end
 function K.freeRoamFieldMoves()
   local mod = V.mod
   if not (mod and type(mod.find) == "function") then return false end
-  local ok, found = pcall(mod.find, "Free-Roam")
+  local ok, found = C.check("find.free_roam", mod.find, "Free-Roam")
   return ok and type(found) == "table" and type(found.exports) == "table"
     and found.exports.fieldMoves == true
+end
+
+-- SELECT quick switch is for the game's own party menu: with WoobOS
+-- installed it stands back and leaves SELECT to WoobOS's screens
+function K.woobOS()
+  local mod = V.mod
+  if not (mod and type(mod.find) == "function") then return false end
+  local ok, found = C.check("find.woob_os", mod.find, "woob_os")
+  return ok and type(found) == "table"
 end
 
 local function fieldMovesOn()
@@ -387,7 +427,7 @@ K.pendingRematch = nil
 K.CENTER_SHIFT_X = 8
 
 function K.installCenterCamera()
-  local ok, Camera = pcall(require, "src.render.Camera")
+  local ok, Camera = C.check("require.camera", require, "src.render.Camera")
   if not ok or type(Camera) ~= "table" then return end
   C.patch(Camera, "follow", function(orig, self, ...)
     local r1, r2 = orig(self, ...)

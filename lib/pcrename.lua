@@ -25,7 +25,7 @@ local M = {}
 local function on() return C.on("rename") end
 
 local function req(name)
-  local ok, m = pcall(require, name)
+  local ok, m = C.check(name, require, name)
   return ok and type(m) == "table" and m or nil
 end
 
@@ -39,7 +39,7 @@ local function run(A, game, mon, opts)
   local ok, err = pcall(A.rename, game, mon, opts)
   if not ok then
     C.warn("pcrename", err)
-    if opts and opts.say then pcall(opts.say, "RENAME isn't available here.") end
+    if opts and opts.say then C.check("pcrename.say", opts.say, "RENAME isn't available here.") end
   end
 end
 
@@ -92,7 +92,7 @@ local function installGen2(A)
 
   local function wants(self)
     if not on() then return nil end
-    local ok, mon = pcall(BoxMenu.selected, self)
+    local ok, mon = C.check("pcrename.selected", BoxMenu.selected, self)
     if ok and mon and not isEgg(A, mon) then return mon end
     return nil
   end
@@ -115,7 +115,7 @@ local function installGen2(A)
     return orig(self, label)
   end)
   C.patch(BoxMenu, "chooseSubmenu", function(orig, self)
-    local ok, rows = pcall(self.submenuRows, self)
+    local ok, rows = C.check("pcrename.rows", self.submenuRows, self)
     local entry = ok and type(rows) == "table" and rows[self.submenuIndex]
     if entry and entry.id == MARK then
       local mon = wants(self)
@@ -130,7 +130,7 @@ local function installGen2(A)
   -- five, the box is drawn two rows taller (9, 2, 11, 12) and the rows and
   -- cursor drawn after it lifted two rows to sit inside it.
   C.patch(BoxMenu, "drawPanel", function(orig, self, ...)
-    local ok, rows = pcall(self.submenuRows, self)
+    local ok, rows = C.check("pcrename.rows", self.submenuRows, self)
     if not (self.phase == "submenu" and ok and type(rows) == "table" and #rows > 4) then
       return orig(self, ...)
     end
@@ -230,7 +230,7 @@ local function installGen3(A)
     end
     local rs = false
     if at and RsStorage and RsStorage.matches then
-      local ok, m = pcall(RsStorage.matches, UI._session)
+      local ok, m = C.check("pcrename.skin", RsStorage.matches, UI._session)
       rs = ok and m
     end
     if not at or rs or not Window then return orig(...) end

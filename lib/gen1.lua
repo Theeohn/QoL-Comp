@@ -43,7 +43,7 @@ end
 -- the open party menu on the game's stack (lib/common.lua K.liveMon reads
 -- the picked Pokemon from it: party[index])
 function A.isPartyMenu(state)
-  local ok, PartyMenu = pcall(require, "src.ui.PartyMenu")
+  local ok, PartyMenu = C.check("require.party_menu", require, "src.ui.PartyMenu")
   if not ok or type(PartyMenu) ~= "table" then return false end
   return getmetatable(state) == PartyMenu
 end
@@ -99,7 +99,7 @@ end
 
 -- the HM's badge (FieldDefaults hmBadges, the table partyKnows reads)
 function A.badgeOk(game, id)
-  local ok, FieldDefaults = pcall(require, "src.world.FieldDefaults")
+  local ok, FieldDefaults = C.check("require.field_defaults", require, "src.world.FieldDefaults")
   if not ok then return true end
   local gates = FieldDefaults.constant(data(game), "hmBadges") or {}
   local badge = gates[id] and gates[id].badge
@@ -309,7 +309,7 @@ openPicker = function(battle, goRow)
         -- a fainted pick is refused the way the cart refuses one, and the
         -- list comes back up
         battle.nextInsert = 0
-        battle:sayNext(battle:romText("_NoWillText", "There's no will\nto fight!"))
+        battle:sayNext(battle:romLine("_NoWillText"))
         battle:uiNext(function() return openPicker(battle, goRow) end)
       end
     end,
@@ -474,7 +474,7 @@ function G.install(mod)
   C.patch(TextBox, "substitute", function(orig, game, text)
     local out = orig(game, text)
     if C.on("decap") and type(out) == "string" then
-      local ok, conv = pcall(D.convert, out)
+      local ok, conv = C.check("decap.textbox", D.convert, out)
       if ok then return conv end
     end
     return out
@@ -602,7 +602,7 @@ function G.install(mod)
         and type(ow) == "table" and ow.trainerDefeated) then
       return next(ow, npc)
     end
-    local ok, beaten = pcall(ow.trainerDefeated, ow, npc)
+    local ok, beaten = C.check("rematch.beaten", ow.trainerDefeated, ow, npc)
     if not (ok and beaten) then return next(ow, npc) end
     npc.frozen = true
     C.try("rematch.face", ow.makeNpcFacePlayer, ow, npc)
@@ -628,7 +628,7 @@ function G.install(mod)
 
   -- GAMBLE ODDS (LUCKY): a losing spin's luck roll gets a second draw,
   -- which doubles the chance a spin can pay out
-  local okSlots, SlotMachine = pcall(require, "src.ui.SlotMachine")
+  local okSlots, SlotMachine = C.check("require.slots", require, "src.ui.SlotMachine")
   if okSlots and SlotMachine then
     C.patch(SlotMachine, "setFlags", function(orig, self)
       local r = orig(self)
@@ -665,8 +665,8 @@ local function computeExpFraction(game, mon)
   if level >= cap then return 1 end
   local Growth = require("src.pokemon.Growth")
   local rate = (def and def.growthRate) or "MEDIUM_FAST"
-  local ok, lo = pcall(Growth.expForLevel, rate, level, d.growth_rates)
-  local ok2, hi = pcall(Growth.expForLevel, rate, level + 1, d.growth_rates)
+  local ok, lo = C.check("exp_bar.growth", Growth.expForLevel, rate, level, d.growth_rates)
+  local ok2, hi = C.check("exp_bar.growth", Growth.expForLevel, rate, level + 1, d.growth_rates)
   if not (ok and ok2) or not lo or not hi or hi <= lo then return 0 end
   return C.clamp(((mon.exp or lo) - lo) / (hi - lo), 0, 1)
 end
@@ -690,7 +690,7 @@ local function expFraction(game, mon)
 end
 G.expFraction = expFraction
 
-local okPFX, PaletteFX = pcall(require, "src.render.PaletteFX")
+local okPFX, PaletteFX = C.check("require.palette_fx", require, "src.render.PaletteFX")
 if not okPFX then PaletteFX = nil end
 
 local function drawBattleExp(self)
@@ -754,7 +754,7 @@ function G.installPartySelect(PartyMenu)
         self.blink = 0
         return
       end
-      if input:wasPressed("select") and #party > 1 then
+      if input:wasPressed("select") and #party > 1 and not K.woobOS() then
         if not self.swapFrom then
           self.swapFrom = self.index
           C.try("sfx.party_select", playSfx, self.game.data, "Press_AB")
@@ -879,7 +879,7 @@ end
 function G.detectGen2(mod)
   if not (mod.datasets and mod.datasets.open) then return false end
   for _, version in ipairs({ "crystal", "gold", "silver" }) do
-    local ok, view = pcall(mod.datasets.open, mod.datasets, version)
+    local ok, view = C.check("gen2_bag.dataset", mod.datasets.open, mod.datasets, version)
     if ok and view and view.content and view.content.items then
       gen2Items = {}
       C.try("gen2_bag.pockets", function()

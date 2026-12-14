@@ -31,7 +31,7 @@ end
 local fieldList = nil
 function A.fieldMoveList()
   if not fieldList then
-    local ok, PartyMenu = pcall(require, "src.ui.gen2.PartyMenu")
+    local ok, PartyMenu = C.check("require.party_menu", require, "src.ui.gen2.PartyMenu")
     fieldList = (ok and PartyMenu.FIELD_MOVES) or { "CUT", "FLY", "SURF", "STRENGTH",
       "FLASH", "WATERFALL", "WHIRLPOOL", "DIG", "TELEPORT", "SOFTBOILED",
       "HEADBUTT", "ROCK_SMASH", "MILK_DRINK", "SWEET_SCENT" }
@@ -46,7 +46,7 @@ end
 -- the open party menu on the game's stack (lib/common.lua K.liveMon reads
 -- the picked Pokemon from it: party[index])
 function A.isPartyMenu(state)
-  local ok, PartyMenu = pcall(require, "src.ui.gen2.PartyMenu")
+  local ok, PartyMenu = C.check("require.party_menu", require, "src.ui.gen2.PartyMenu")
   if not ok or type(PartyMenu) ~= "table" then return false end
   return getmetatable(state) == PartyMenu
 end
@@ -135,7 +135,7 @@ function A.label(s) return Strings(s) end
 -- game has one, the shared TextBox otherwise.
 function A.say(game, text, onDone)
   if game and type(game.say) == "function" then
-    local ok = pcall(game.say, game, text, onDone)
+    local ok = C.check("say.gen2", game.say, game, text, onDone)
     if ok then return end
   end
   local TextBox = require("src.render.TextBox")
@@ -361,13 +361,29 @@ function G.installChooseLead(mod)
       screen.phase = ctx.resumePhase
       return screen:advanceQueue()
     end
+    -- Close the list the way the engine's own callers do: one pop.  A mod
+    -- may stand its own screen over the list's state (WoobOS does) and hear
+    -- that pop, so asking for the list to be on top would leave it open.
+    -- True once per list: a second answer from it (START after A) is dropped.
+    local function dismiss()
+      local picker = ctx.picker
+      if not picker then return false end
+      ctx.picker = nil
+      for _, state in ipairs(game.stack.states or {}) do
+        if state == picker then
+          game.stack:pop()
+          break
+        end
+      end
+      return true
+    end
     local function closeAndResume()
-      if game.stack:top() == ctx.picker then game.stack:pop() end
+      if not dismiss() then return end
       return resume()
     end
     -- a refused pick is told why and asked again, the way the cart does
     local function refuse(text)
-      if game.stack:top() == ctx.picker then game.stack:pop() end
+      if not dismiss() then return end
       table.insert(screen.queue, 1, { kind = MARKER })
       table.insert(screen.queue, 1, { kind = "message", text = text })
       return resume()
@@ -476,7 +492,7 @@ function G.install(mod)
   C.patch(TextBox, "substitute", function(orig, game, text)
     local out = orig(game, text)
     if C.on("decap") and type(out) == "string" then
-      local ok, conv = pcall(D.convert, out)
+      local ok, conv = C.check("decap.textbox", D.convert, out)
       if ok then return conv end
     end
     return out
@@ -573,7 +589,7 @@ function G.install(mod)
         or not (world and world.trainerBeaten) then
       return next(world, npc)
     end
-    local ok, beaten = pcall(world.trainerBeaten, world, rec)
+    local ok, beaten = C.check("rematch.beaten", world.trainerBeaten, world, rec)
     if not (ok and beaten) then return next(world, npc) end
     local game = world.game or V.game
     game.stack:push(TextBox.new(game, "Would you like a\nrematch?", nil, {
@@ -584,7 +600,7 @@ function G.install(mod)
         end
         local record = rec
         if world.vm and world.vm.lookupTrainer then
-          local okL, looked = pcall(world.vm.lookupTrainer, world.vm, rec.class, rec.member)
+          local okL, looked = C.check("rematch.lookup", world.vm.lookupTrainer, world.vm, rec.class, rec.member)
           if okL and type(looked) == "table" then
             record = {}
             for k, v in pairs(looked) do record[k] = v end
@@ -626,7 +642,7 @@ function G.install(mod)
   end)
 
   -- HIDDEN ITEM SHINE: on the ground pass (Gold draws at window scale s)
-  local okH, HiddenItems = pcall(require, "src.world.gen2.HiddenItems")
+  local okH, HiddenItems = C.check("require.hidden_items", require, "src.world.gen2.HiddenItems")
   local function groundShine(self, s)
     if okH and C.on("hidden_shine") and self.map and self.camera then
       C.draw("hidden_shine.gen2", drawShine, HiddenItems, self, s)
@@ -641,7 +657,7 @@ function G.install(mod)
 
   -- GAMBLE ODDS (LUCKY): a spin that drew no bias draws once more; a card
   -- flip that would lose takes the hand's other card when that one wins
-  local okS, Slots = pcall(require, "src.ui.gen2.SlotMachine")
+  local okS, Slots = C.check("require.slots", require, "src.ui.gen2.SlotMachine")
   if okS and Slots then
     C.patch(Slots, "initBias", function(orig, current, lucky, random, ...)
       local b = orig(current, lucky, random, ...)
@@ -651,7 +667,7 @@ function G.install(mod)
       return b
     end)
   end
-  local okF, CardFlip = pcall(require, "src.ui.gen2.CardFlip")
+  local okF, CardFlip = C.check("require.card_flip", require, "src.ui.gen2.CardFlip")
   if okF and CardFlip then
     C.patch(CardFlip, "flip", function(orig, self, ...)
       if C.opt("gamble_odds") == "lucky" and type(self.deck) == "table" then
@@ -678,7 +694,8 @@ function G.install(mod)
     local input = self.game and self.game.input
     if input and self.wantsSubmenu and not self.battle and not self.submenu
         and not self.itemResult and not self.softboiledFrom
-        and input:wasPressed("select") and #self.party > 1 and not self:isCancel() then
+        and input:wasPressed("select") and #self.party > 1 and not self:isCancel()
+        and not K.woobOS() then
       if self.switchFrom then
         self:finishSwitch()
       else
@@ -695,7 +712,7 @@ function G.install(mod)
   -- column 10, so the line starts under the name (column 2), or one column
   -- left when a long price needs the room; a price too wide for either gets
   -- the bare "×N".
-  local okM, MartMenu = pcall(require, "src.ui.gen2.MartMenu")
+  local okM, MartMenu = C.check("require.mart_menu", require, "src.ui.gen2.MartMenu")
   if okM and MartMenu then
     local Chrome = require("src.ui.gen2.Chrome")
     local PRICE_X = 10

@@ -43,7 +43,7 @@ local function mode()
 end
 
 local function req(name)
-  local ok, m = pcall(require, name)
+  local ok, m = C.check(name, require, name)
   return ok and type(m) == "table" and m or nil
 end
 
@@ -54,7 +54,7 @@ local function partyOf(battle)
   if type(battle) ~= "table" then return {} end
   if V.generation == 1 then
     if type(battle.playerPartyView) == "function" then
-      local ok, list = pcall(battle.playerPartyView, battle)
+      local ok, list = C.check("exp_share.party", battle.playerPartyView, battle)
       if ok and type(list) == "table" then return list end
     end
     local save = battle.game and battle.game.save
@@ -71,7 +71,7 @@ local function isEgg(mon)
   if V.generation == 3 then
     local P = req("src.core.game3.pokemon")
     if P and P.isEgg then
-      local ok, egg = pcall(P.isEgg, mon)
+      local ok, egg = C.check("exp_share.egg", P.isEgg, mon)
       if ok then return egg end
     end
   end
@@ -186,7 +186,7 @@ local function fullStatExp(ctx, mon, pay)
   local Pokerus = req("src.core.gen2.Pokerus")
   local battle = ctx.battle
   local def = Mon and battle and type(battle.speciesDef) == "function"
-    and select(2, pcall(battle.speciesDef, battle, ctx.loser)) or nil
+    and select(2, C.check("exp_share.species", battle.speciesDef, battle, ctx.loser)) or nil
   if not (Mon and Mon.gainStatExp and type(def) == "table") then return pay() end
   mon.statExp = mon.statExp or (Mon.newStatExp and Mon.newStatExp()) or {}
   local before = {}

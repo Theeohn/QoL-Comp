@@ -446,7 +446,10 @@ function D.cached(text)
   local hit = cache[text]
   if hit ~= nil then return hit end
   local ok, out = pcall(D.convert, text)
-  if not ok then out = text end
+  if not ok then
+    if D.onError then D.onError(out) end
+    out = text
+  end
   if cacheCount >= CACHE_MAX then cache, cacheCount = {}, 0 end
   cache[text] = out
   cacheCount = cacheCount + 1

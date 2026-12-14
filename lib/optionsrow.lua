@@ -27,7 +27,7 @@ local M = {}
 local LABEL = "QOL COMP"
 
 local function req(name)
-  local ok, m = pcall(require, name)
+  local ok, m = C.check(name, require, name)
   return ok and type(m) == "table" and m or nil
 end
 

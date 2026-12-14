@@ -99,7 +99,7 @@ local function g3(game, name)
   if g3owner ~= game then g3cache, g3owner = {}, game end
   local m = g3cache[name]
   if m == nil then
-    local ok, res = pcall(require, name)
+    local ok, res = C.check(name, require, name)
     m = (ok and type(res) == "table") and res or false
     g3cache[name] = m
   end
@@ -109,7 +109,7 @@ end
 local function callBool(t, fname)
   local fn = t and t[fname]
   if type(fn) ~= "function" then return false end
-  local ok, res = pcall(fn)
+  local ok, res = C.check("scroll.probe", fn)
   return ok and res == true
 end
 
@@ -145,7 +145,7 @@ end
 local function stackTop(game)
   local stack = game.stack
   if type(stack) == "table" and type(stack.top) == "function" then
-    local ok, top = pcall(stack.top, stack)
+    local ok, top = C.check("scroll.top", stack.top, stack)
     if ok and type(top) == "table" then return top end
   end
   return nil
@@ -174,12 +174,12 @@ local function menuContext(game)
 end
 
 local function safeMenuContext(game)
-  local ok, res = pcall(menuContext, game)
+  local ok, res = C.check("scroll.context", menuContext, game)
   return ok and res == true
 end
 
 local function isDown(input, dir)
-  local ok, down = pcall(input.isDown, input, dir)
+  local ok, down = C.check("scroll.input", input.isDown, input, dir)
   return ok and down == true
 end
 
@@ -196,7 +196,7 @@ end
 local function logicSpeed(game)
   local fn = type(game) == "table" and game.logicSpeed
   if type(fn) ~= "function" then return 1 end
-  local ok, speed = pcall(fn, game)
+  local ok, speed = C.check("scroll.speed", fn, game)
   speed = ok and tonumber(speed)
   if not speed or speed ~= speed or speed < 1 then return 1 end
   return math.floor(speed)

@@ -27,7 +27,7 @@ local M = {}
 local function on() return C.on("rename") end
 
 local function req(name)
-  local ok, m = pcall(require, name)
+  local ok, m = C.check(name, require, name)
   return ok and type(m) == "table" and m or nil
 end
 
@@ -65,7 +65,7 @@ local function installGen2()
   local function isHatchQuestion(world)
     local text = world and world.lastText
     if type(text) ~= "string" then return false end
-    local ok, template = pcall(CommonText.get, world.text, "_BreedAskNicknameText")
+    local ok, template = C.check("nickskip.hatch_text", CommonText.get, world.text, "_BreedAskNicknameText")
     if not ok or type(template) ~= "string" then return false end
     local at = template:find("{STRBUF}", 1, true)
     if not at then return text == template end
@@ -110,7 +110,7 @@ local function installGen3(mod)
     local function afterUpdate()
       if on() and EggHatch._state == "nickname_msg" then
         local Message = req("src.ui.game3.message")
-        if Message and Message.close then pcall(Message.close) end
+        if Message and Message.close then C.check("nickskip.close", Message.close) end
         EggHatch._state = "fade_out"
         EggHatch._timer = 0
       end
@@ -151,12 +151,12 @@ local function installGen3(mod)
     local ptr = row and (row.ptr or row[1])
     if ptr == 0 or ptr == nil then ptr = vm.ctx and vm.ctx.data and vm.ctx.data[0] end
     if ptr == nil then return nil end
-    local ok, ir = pcall(function()
+    local ok, ir = C.check("nickskip.gift_text", function()
       if type(ptr) == "string" then return vm:getText(ptr) end
       return vm:getText(Opcodes.key(ptr)) or vm:getText(ptr)
     end)
     if not ok or type(ir) ~= "table" then return nil end
-    local okT, text = pcall(TextIR.toTextBox, ir, view(vm))
+    local okT, text = C.check("nickskip.gift_text", TextIR.toTextBox, ir, view(vm))
     return okT and norm(text) or nil
   end
 
@@ -164,9 +164,9 @@ local function installGen3(mod)
     local text = shownText(vm, row)
     if not text or text == "" then return false end
     for _, key in ipairs(GIFT_QUESTIONS) do
-      local okH, has = pcall(RomText.has, key)
+      local okH, has = C.check("nickskip.gift_text", RomText.has, key)
       if okH and has then
-        local okB, body = pcall(RomText.box, key, view(vm))
+        local okB, body = C.check("nickskip.gift_text", RomText.box, key, view(vm))
         if okB and norm(body) == text then return true end
       end
     end

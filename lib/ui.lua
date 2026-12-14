@@ -38,7 +38,7 @@ local Screen = {}
 Screen.__index = Screen
 
 function Screen:refresh()
-  local ok, rows = pcall(self.spec.rows)
+  local ok, rows = C.check("ui.rows", self.spec.rows)
   self.items = (ok and type(rows) == "table") and rows or {}
   if self.index > #self.items then self.index = math.max(1, #self.items) end
 end

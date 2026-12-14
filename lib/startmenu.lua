@@ -381,7 +381,7 @@ local function relist(menu, rows)
     list.items = rows
     list.rows = math.min(8, #rows)
     if (list.index or 1) > #rows then list.index = math.max(1, #rows) end
-    if type(list.ensureVisible) == "function" then pcall(list.ensureVisible, list) end
+    if type(list.ensureVisible) == "function" then C.check("startmenu.visible", list.ensureVisible, list) end
   elseif (menu.index or 1) > #rows then
     menu.index = math.max(1, #rows)
   end
@@ -390,14 +390,14 @@ end
 function refreshOpen()
   local raw = M._raw
   if type(raw) ~= "table" then return end
-  local ok, rows = pcall(M.apply, C.copy(raw))
+  local ok, rows = C.check("startmenu.apply", M.apply, C.copy(raw))
   if not ok or type(rows) ~= "table" or #rows == 0 then return end
   if V.generation == 3 then
     local SM = C.engine("src.ui.game3.start_menu")
     if type(SM) == "table" and SM.open and not scenic() then
       SM.ENTRIES = rows
       if (SM.cursor or 1) > #rows then SM.cursor = #rows end
-      if type(SM.clampScroll) == "function" then pcall(SM.clampScroll) end
+      if type(SM.clampScroll) == "function" then C.check("startmenu.scroll", SM.clampScroll) end
     end
     return
   end

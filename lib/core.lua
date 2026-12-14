@@ -137,6 +137,18 @@ function C.try(label, fn, ...)
   return a, b, c
 end
 
+-- pcall for a caller that has its own fallback: the same returns, with the
+-- failure logged once so the fallback is never silent.  No table and no
+-- closure, so it is safe on a path that runs every frame.
+local function report(label, ok, first, ...)
+  if not ok then C.warnOnce(label, first) end
+  return ok, first, ...
+end
+
+function C.check(label, fn, ...)
+  return report(label, pcall(fn, ...))
+end
+
 -- C.try for the draw pass.  A draw helper that errors part-way leaves
 -- love.graphics in whatever colour it had set, which then tints the rest
 -- of the frame; this puts the caller's colour back on a failure and logs
@@ -241,7 +253,7 @@ end
 
 function C.loadStore(name)
   if not (mod.cache and mod.cache.read) then return {} end
-  local ok, bytes = pcall(mod.cache.read, mod.cache, "qol_comp/" .. name .. ".txt")
+  local ok, bytes = C.check("store.read", mod.cache.read, mod.cache, "qol_comp/" .. name .. ".txt")
   if not ok or type(bytes) ~= "string" then return {} end
   return decode(bytes)
 end
@@ -264,7 +276,7 @@ end
 -- supported way in; an engine module is only ever loaded once, so asking for
 -- one that is already loaded just hands back the same table.
 function C.engine(name)
-  local ok, m = pcall(require, name)
+  local ok, m = C.check(name, require, name)
   if ok and type(m) == "table" then return m end
   return nil
 end
