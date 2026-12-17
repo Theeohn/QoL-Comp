@@ -1500,6 +1500,8 @@ for gen = 1, 3 do
       setOpt(I, "decap", true)
       check(Font.encode ~= stock, "gen" .. gen .. " DECAP converts through Font.encode")
       eq(Font.width(text), want, "gen" .. gen .. " DECAP Font.width measures the converted text")
+      -- one value, like the engine's: a trailing nil broke math.max(1, width)
+      eq(select("#", Font.width(text)), 1, "gen" .. gen .. " DECAP Font.width returns one value")
       local converting = Font.encode
       local duringStock, codes = 0, 0
       local realCode = Font.drawCode
@@ -1927,6 +1929,20 @@ end
 eq(I.core.floor2(2.3), 2.3, "floor2 keeps an exact two-place value (float noise absorbed)")
 eq(I.core.floor2(4.4999), 4.49, "floor2 rounds down to two places")
 eq(I.core.floor2(3), 3, "floor2 leaves whole numbers alone")
+
+-- wrappers hand back exactly what the engine returned, same count
+do
+  local function count(...) return select("#", ...), ... end
+  local n = count(I.core.after(function() end, 1, 2, "a"))
+  eq(n, 1, "C.after keeps one return as one")
+  eq((count(I.core.after(function() end, 1, 2))), 0, "C.after keeps no return as none")
+  local t = { f = "wrapper" }
+  local m, first, second = count(I.core.restore(t, "f", "live", true, nil, "b"))
+  check(m == 2 and first == nil and second == "b" and t.f == "live",
+    "C.restore keeps the returns and puts the function back")
+  local ok = pcall(I.core.restore, t, "f", "again", false, "boom")
+  check(not ok and t.f == "again", "C.restore restores before re-raising")
+end
 
 -- REMATCH (TRAINING)
 eq(K.trainingAnchor(K.STORY_LEVELS[1], 3, { 20, 22 }), 29, "story level wins when the team is lower")

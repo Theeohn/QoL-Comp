@@ -429,12 +429,13 @@ K.CENTER_SHIFT_X = 8
 function K.installCenterCamera()
   local ok, Camera = C.check("require.camera", require, "src.render.Camera")
   if not ok or type(Camera) ~= "table" then return end
-  C.patch(Camera, "follow", function(orig, self, ...)
-    local r1, r2 = orig(self, ...)
+  local function shift(self)
     if C.on("center_camera") and type(self.x) == "number" then
       self.x = self.x - K.CENTER_SHIFT_X
     end
-    return r1, r2
+  end
+  C.patch(Camera, "follow", function(orig, self, ...)
+    return C.after(shift, self, nil, orig(self, ...))
   end)
 end
 
@@ -490,10 +491,7 @@ function K.installDecapFont(Font, D)
     -- keeps its say
     if not (entry and live == entry.installed) then return orig(text, ...) end
     Font.encode = C.original(Font, "encode")
-    local ok, a, b = pcall(orig, text, ...)
-    Font.encode = live
-    if not ok then error(a, 0) end
-    return a, b
+    return C.restore(Font, "encode", live, pcall(orig, text, ...))
   end
   if Font.draw then C.togglePatch(Font, "draw", "decap", fast) end
   if Font.width then C.togglePatch(Font, "width", "decap", fast) end

@@ -630,15 +630,16 @@ function G.install(mod)
 
   -- RUNNING SHOES: the leg cadence keeps pace with the shorter step
   local Player = require("src.world.gen2.Player")
-  C.patch(Player, "update", function(orig, self, ...)
-    local r1, r2 = orig(self, ...)
+  local function runAnim(self)
     if self.moving and self.qolCompRun then
       local len = tonumber(self.stepFrames) or 16
       if len > 0 and len < 16 then
         self.animClock = (self.animClock or 0) + (16 / len - 1)
       end
     end
-    return r1, r2
+  end
+  C.patch(Player, "update", function(orig, self, ...)
+    return C.after(runAnim, self, nil, orig(self, ...))
   end)
 
   -- HIDDEN ITEM SHINE: on the ground pass (Gold draws at window scale s)
@@ -650,9 +651,7 @@ function G.install(mod)
   end
   G._groundShine = groundShine
   C.patch(World, "drawGround", function(orig, self, s, ...)
-    local r1, r2 = orig(self, s, ...)
-    groundShine(self, s)
-    return r1, r2
+    return C.after(groundShine, self, s, orig(self, s, ...))
   end)
 
   -- GAMBLE ODDS (LUCKY): a spin that drew no bias draws once more; a card
@@ -744,10 +743,9 @@ function G.install(mod)
         Chrome.print(count, 2, ty)
       end
     end
+    local function bagCount(self) C.draw("shop_count.gen2", drawBagCount, self) end
     C.patch(MartMenu, "drawBuyList", function(orig, self, ...)
-      local r1, r2 = orig(self, ...)
-      C.draw("shop_count.gen2", drawBagCount, self)
-      return r1, r2
+      return C.after(bagCount, self, nil, orig(self, ...))
     end)
   end
 

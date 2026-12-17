@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.0.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.1.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.0.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.1.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |

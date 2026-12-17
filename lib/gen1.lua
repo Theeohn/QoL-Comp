@@ -552,15 +552,16 @@ function G.install(mod)
 
   -- RUNNING SHOES: the leg cadence keeps pace with the shorter step
   local Player = require("src.world.Player")
-  C.patch(Player, "update", function(orig, self, ...)
-    local r1, r2 = orig(self, ...)
+  local function runAnim(self)
     if self.moving and self.qolCompRun then
       local len = tonumber(self.stepFramesCur or self.stepFrames) or 16
       if len > 0 and len < 16 then
         self.animClock = (self.animClock or 0) + (16 / len - 1)
       end
     end
-    return r1, r2
+  end
+  C.patch(Player, "update", function(orig, self, ...)
+    return C.after(runAnim, self, nil, orig(self, ...))
   end)
 
   -- REMATCH: A on a beaten trainer asks first; NO is the ordinary talk
@@ -619,11 +620,13 @@ function G.install(mod)
 
   -- HIDDEN ITEM SHINE: drawn on the ground pass, under the sprites
   C.patch(OW, "drawShipAnim", function(orig, self, camX, camY)
-    local r = orig(self, camX, camY)
-    if C.on("hidden_shine") and self.map then
-      C.draw("hidden_shine.gen1", drawShine, Game, self, camX, camY)
+    local function done(...)
+      if C.on("hidden_shine") and self.map then
+        C.draw("hidden_shine.gen1", drawShine, Game, self, camX, camY)
+      end
+      return ...
     end
-    return r
+    return done(orig(self, camX, camY))
   end)
 
   -- GAMBLE ODDS (LUCKY): a losing spin's luck roll gets a second draw,
@@ -723,19 +726,21 @@ local function drawPartyExp(self, PartyMenu)
 end
 
 function G.installExpBar(BattleState, PartyMenu)
-  C.patch(BattleState, "drawHUDs", function(orig, self, slide, ...)
-    local r1, r2 = orig(self, slide, ...)
+  local function battleBar(self, slide)
     if (slide == nil or slide == 0) and self.player and self.player.mon
         and not (self.safari or self.demo or self.showPlayerBack) then
       C.draw("exp_bar.battle", drawBattleExp, self)
     end
-    return r1, r2
+  end
+  C.patch(BattleState, "drawHUDs", function(orig, self, slide, ...)
+    return C.after(battleBar, self, slide, orig(self, slide, ...))
   end)
-  C.patch(PartyMenu, "draw", function(orig, self, ...)
-    local r1, r2 = orig(self, ...)
-    if self.tmhm or self.evoStone then return r1, r2 end
+  local function partyBars(self)
+    if self.tmhm or self.evoStone then return end
     C.draw("exp_bar.party", drawPartyExp, self, PartyMenu)
-    return r1, r2
+  end
+  C.patch(PartyMenu, "draw", function(orig, self, ...)
+    return C.after(partyBars, self, nil, orig(self, ...))
   end)
 end
 
@@ -817,7 +822,7 @@ function G.installShopCount(ListMenu, Font)
         end
       end
     end
-    local ok, r1, r2 = pcall(orig, self, ...)
+    local function done(ok, ...)
     -- the counts go back even when the draw failed, or the rows would keep
     -- the borrowed label and lose their number
     for i = 1, nMoved do
@@ -827,11 +832,13 @@ function G.installShopCount(ListMenu, Font)
       moved[i] = nil
     end
     nMoved = 0
-    if not ok then error(r1, 0) end
+    if not ok then error((...), 0) end
     if self.money and self.dialogue then
       C.draw("shop_count.gen1", drawBagCount, self)
     end
-    return r1, r2
+    return ...
+    end
+    return done(pcall(orig, self, ...))
   end)
 end
 

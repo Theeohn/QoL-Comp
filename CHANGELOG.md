@@ -3,6 +3,19 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.1] - 2026-12-16
+
+### Fixed
+- Crash at boot ("Maximum stack depth reached") with SuperVoxel69 installed
+  and DECAPITALIZATION on, on Red, Blue, Yellow, Gold, Silver and Crystal.
+  With the toggle on, the game's text-width function returned an extra empty
+  value, which made SuperVoxel69's "building voxels" screen fail on every
+  frame. The GBA games use a different font and did not have this bug.
+- The same mistake in the mod's other wrappers, on every game: each now hands
+  back exactly what the game's own function returned.
+- FULL SCREEN MENUS: a failed draw can no longer leave the graphics state
+  pushed.
+
 ## [1.7.0] - 2026-12-13
 
 Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).

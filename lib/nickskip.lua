@@ -116,9 +116,7 @@ local function installGen3(mod)
       end
     end
     C.patch(EggHatch, "update", function(orig, ...)
-      local a, b = orig(...)
-      afterUpdate()
-      return a, b
+      return C.after(afterUpdate, nil, nil, orig(...))
     end)
     M._afterHatchUpdate = afterUpdate
   end

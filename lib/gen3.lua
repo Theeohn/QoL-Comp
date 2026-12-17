@@ -800,18 +800,17 @@ end
 function G.installFullScreenMenus(mod)
   local Boot = req("src.ui.game3.boot")
   if Boot and type(Boot.draw) == "function" then
-    C.patch(Boot, "draw", function(orig, state, ...)
-      local r = orig(state, ...)
+    local function markBoot(state)
       if type(state) == "table" and state.phase then markDraw() end
-      return r
+    end
+    C.patch(Boot, "draw", function(orig, state, ...)
+      return C.after(markBoot, state, nil, orig(state, ...))
     end)
   end
   local QuestLog = req("src.ui.game3.quest_log")
   if QuestLog and type(QuestLog.draw) == "function" then
     C.patch(QuestLog, "draw", function(orig, ...)
-      local r = orig(...)
-      markDraw()
-      return r
+      return C.after(markDraw, nil, nil, orig(...))
     end)
   end
 
@@ -854,8 +853,14 @@ function G.installFullScreenMenus(mod)
     g.clear(0, 0, 0, 1)
     -- whole-pixel origin: a half-pixel offset under nearest filtering
     -- makes some source columns one screen pixel wider than the rest
-    g.draw(canvas, fsQuad, math.floor((ww - dw) / 2), math.floor((wh - dh) / 2), 0, scale, scale)
+    -- protected, so a failed draw cannot leave the graphics stack pushed
+    local ok, err = pcall(g.draw, canvas, fsQuad, math.floor((ww - dw) / 2),
+      math.floor((wh - dh) / 2), 0, scale, scale)
     g.pop()
+    if not ok then
+      C.warnOnce("full_screen_menus.draw", err)
+      return next(renderer, ctx)
+    end
     return true
   end, -2500)
   end)
@@ -905,10 +910,7 @@ function G.installLongValues()
     if not ourPage() then return orig(...) end
     local live = Window.printPx
     Window.printPx = expanding(live)
-    local ok, a, b = pcall(orig, ...)
-    Window.printPx = live
-    if not ok then error(a, 0) end
-    return a, b
+    return C.restore(Window, "printPx", live, pcall(orig, ...))
   end)
 end
 
@@ -1141,10 +1143,11 @@ function G.install(mod)
   -- HIDDEN ITEM SHINE: on the ground layer, under the sprites
   local FieldEffects = req("src.core.game3.field_effects")
   if FieldEffects then
-    C.patch(FieldEffects, "drawBehind", function(orig, camX, camY, ...)
-      local r = orig(camX, camY, ...)
+    local function shine(camX, camY)
       if C.on("hidden_shine") then C.draw("hidden_shine.gen3", drawShine, camX, camY) end
-      return r
+    end
+    C.patch(FieldEffects, "drawBehind", function(orig, camX, camY, ...)
+      return C.after(shine, camX, camY, orig(camX, camY, ...))
     end)
   end
 
@@ -1240,10 +1243,11 @@ function G.install(mod)
       local cw = (Font3.measure and Font3.measure(countStr, SMALL)) or (6 * #countStr)
       Window.printPx(countStr, math.max(64, 106 - cw), 89, SMALL)
     end
-    C.patch(ShopMenu, "draw", function(orig, ...)
-      local r = orig(...)
+    local function bagCount()
       if ShopMenu.mode == "buy" then C.draw("shop_count.gen3", drawBagCount) end
-      return r
+    end
+    C.patch(ShopMenu, "draw", function(orig, ...)
+      return C.after(bagCount, nil, nil, orig(...))
     end)
   end
 end

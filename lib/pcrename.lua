@@ -152,9 +152,12 @@ local function installGen2(A)
       if lifting and type(y) == "number" then y = y - 2 end
       return cursor(x, y, ...)
     end
-    local r = { pcall(orig, self, ...) }
-    Chrome.box, Chrome.print, Chrome.cursor = box, print, cursor
-    if not r[1] then error(r[2], 0) end
+    local function done(ok, ...)
+      Chrome.box, Chrome.print, Chrome.cursor = box, print, cursor
+      if not ok then error((...), 0) end
+      return ...
+    end
+    return done(pcall(orig, self, ...))
   end)
 end
 
@@ -203,9 +206,7 @@ local function installGen3(A)
       end
       return
     end
-    local a, b = orig(input, ...)
-    augment()
-    return a, b
+    return C.after(augment, nil, nil, orig(input, ...))
   end)
 
   -- Ruby / Sapphire draw their labels through RsStorage.menuText
@@ -246,10 +247,13 @@ local function installGen3(A)
       return livePx(text, x, y, ...)
     end
     actions[at] = "CANCEL"
-    local r = { pcall(orig, ...) }
-    actions[at] = ACT
-    Window.printPx = livePx
-    if not r[1] then error(r[2], 0) end
+    local function done(ok, ...)
+      actions[at] = ACT
+      Window.printPx = livePx
+      if not ok then error((...), 0) end
+      return ...
+    end
+    return done(pcall(orig, ...))
   end
   C.patch(UI, "draw", drawWith)
   M._augment, M._drawWith = augment, drawWith

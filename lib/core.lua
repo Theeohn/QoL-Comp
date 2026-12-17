@@ -166,6 +166,29 @@ function C.draw(label, fn, ...)
 end
 
 -- ------- reload-safe patching
+--
+-- A wrapper must hand back exactly what the engine's function returned: the
+-- same values and the same NUMBER of them.  `local a, b = orig(...) return
+-- a, b` turns one return into two, and another mod that passes the call
+-- straight on (math.max(1, Font.width(name))) then gets a stray nil.  So a
+-- wrapper that has work to do afterwards goes through one of these two.
+-- Neither builds a closure or a table, so both are safe every frame.
+
+-- run after(x, y), then return the rest untouched:
+--   return C.after(fn, self, nil, orig(self, ...))
+function C.after(fn, x, y, ...)
+  fn(x, y)
+  return ...
+end
+
+-- after a pcall of orig: put tbl[name] back, re-raise a failure, else
+-- return the results untouched
+--   return C.restore(tbl, name, live, pcall(orig, ...))
+function C.restore(tbl, name, live, ok, ...)
+  tbl[name] = live
+  if not ok then error((...), 0) end
+  return ...
+end
 
 local ORIG = "__qol_comp_orig_"
 
