@@ -1,6 +1,6 @@
 # QoL Comp
 
-A quality-of-life compilation for **Gen 1, Gen 2 and Gen 3**: sixteen
+A quality-of-life compilation for **Gen 1, Gen 2 and Gen 3**: seventeen
 toggles, a START menu editor and a few small always-on fixes, in one mod.
 Every toggle starts at the normal game, so installing it changes nothing
 until you turn something on.
@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.1.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.2.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.1.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.2.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -70,6 +70,7 @@ is kept).
 | `RENAME` | OFF / ON | Adds a RENAME row to the party menu and the PC, and stops the "give a nickname?" question when you catch, receive or hatch a Pokémon. |
 | `RUNNING SHOES` | OFF / B TO RUN | Hold B to run. |
 | `SCROLLING` | OFF / NORMAL / FAST | Hold the d-pad in a menu and the cursor keeps moving. |
+| `TOGGLE RUN` | OFF / ON | Needs RUNNING SHOES on B TO RUN. Press B once on the field to start running and keep running; press B again to stop. B in menus and text boxes doesn't count. |
 
 ### Edit Start Menu
 
@@ -168,6 +169,10 @@ rematch?"*. NO gives their usual line; YES starts the battle.
   Fortree's bridges. This holds whether or not you have the real shoes.
   Not on a bike, while surfing, or underwater.
 - Gen 1/2 already let you run anywhere you can walk.
+- **TOGGLE RUN** (off by default) turns B TO RUN into a switch: press B to
+  start running, press it again to stop, on every game. It does nothing
+  unless RUNNING SHOES is set to B TO RUN, and turning either off puts you
+  back to walking. The Acro Bike's B is left alone.
 
 **Scrolling.** FAST waits 14 frames, then moves every 8. NORMAL is gentler: 19
 frames, then every 11.

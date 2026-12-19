@@ -3,6 +3,14 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.2] - 2026-12-19
+
+### Added
+- TOGGLE RUN (OFF / ON, off by default), on every game. With RUNNING SHOES
+  set to B TO RUN, a press of B on the field starts running and keeps you
+  running until you press B again. A B that closes a menu or text box does
+  not count.
+
 ## [1.7.1] - 2026-12-16
 
 ### Fixed

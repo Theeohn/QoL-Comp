@@ -31,6 +31,7 @@ return {
       "REMATCH: OFF / ON (NORMAL) / ON (TRAINING) -- rematch any trainer you've beaten; TRAINING scales them to your progress",
       "RENAME: a RENAME row in the party submenu and in the PC's per-Pokemon menu (Name Rater rules: empty keyboard, an empty answer keeps the name, and the game says which happened); while on, no nickname question when a Pokemon is caught, given, won in the Bug-Catching Contest or hatched",
       "RUNNING SHOES: OFF / B TO RUN (Gen 3: the game's own Running Shoes, unlocked early, and usable anywhere you can walk, indoors included)",
+      "TOGGLE RUN: OFF / ON -- with RUNNING SHOES on B TO RUN, press B once to keep running, again to stop",
       "SCROLLING: OFF / NORMAL / FAST -- hold the d-pad in menus (FAST holds 14 frames then steps every 8; NORMAL is 35% slower)",
     },
     known = {

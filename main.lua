@@ -118,6 +118,8 @@ V.SCHEMA = {
     choices = { { "OFF", "off" }, { "B TO RUN", "b" } } },
   { key = "scrolling", label = "SCROLLING", type = "choice", default = "off",
     choices = { { "OFF", "off" }, { "NORMAL", "normal" }, { "FAST", "fast" } } },
+  -- B TO RUN's other half: press B once to start running, again to stop
+  { key = "toggle_run", label = "TOGGLE RUN", type = "toggle", default = false },
 }
 
 -- rows that only one kind of screen has
@@ -207,7 +209,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.7.1"
+mod.exports.version = "1.7.2"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 mod.exports._internal = {
