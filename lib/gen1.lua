@@ -113,6 +113,20 @@ end
 local DIG_TILESETS = { FOREST = true, CEMETERY = true, CAVERN = true,
                        FACILITY = true, INTERIOR = true }
 
+-- TOGGLE RUN: true while the player is walking free on the field -- the
+-- overworld is the top of the stack (no menu or text box over it), no script
+-- or transition has the player, and input is not locked
+function A.fieldFree(game)
+  local ow = game and game.overworld
+  if not (ow and ow.player) then return false end
+  local top = game.stack and game.stack:top()
+  if top ~= nil and top ~= ow then return false end
+  if ow.player.inputLocked or ow.transitioning then return false end
+  local runner = ow.runner
+  if runner and runner.isRunning and runner:isRunning() then return false end
+  return true
+end
+
 function A.fieldMoveUsableHere(game, mon, id)
   local ow = game and game.overworld
   if not (ow and ow.map and ow.map.def and ow.player) then return false end

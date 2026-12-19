@@ -106,6 +106,18 @@ end
 -- boulder, SWEET SCENT where wild Pokemon live.
 local SPRITEMOVEDATA_STRENGTH_BOULDER = 0x19
 
+-- TOGGLE RUN: true while the player is walking free on the field -- no menu
+-- or text box over the world, and no script, cutscene or field-move tail has
+-- hold of it (World:busy is the cart loop's own "frozen" test)
+function A.fieldFree(game)
+  local world = game and game.world
+  if not (world and world.player) then return false end
+  local top = game.stack and game.stack:top()
+  if top ~= nil and top ~= world then return false end
+  if world.busy and world:busy() then return false end
+  return true
+end
+
 function A.fieldMoveUsableHere(game, mon, id)
   local world = game and game.world
   if not (world and world.map and world.player and world.fieldContext) then return false end

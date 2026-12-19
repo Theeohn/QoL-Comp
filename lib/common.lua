@@ -5,6 +5,7 @@
 --
 --   LOW HP BEEP      battle.low_health_alarm (all three generations)
 --   RUNNING SHOES    movement.speed (Gen 1 / Gen 2; Gen 3 is in lib/gen3.lua)
+--   TOGGLE RUN       B press latches RUNNING SHOES' run on / off (all gens)
 --   FIELD MOVES      ui.party.submenu + fieldmove.eligibility
 --   RENAME           ui.party.submenu
 --   RELEARN MOVES    ui.party.submenu
@@ -39,6 +40,52 @@ local function lowHp(next, ctx)
   return next(ctx)
 end
 
+-- ------------------------------------------------------------ TOGGLE RUN
+--
+-- With RUNNING SHOES on B TO RUN and TOGGLE RUN on, a press of B on the
+-- field starts the run and the next press stops it, instead of running only
+-- while B is held.  The latch is plain state here; the Game Boy seam
+-- (runFrames below) and the GBA seam (Player.tryMove, lib/gen3.lua) read it.
+--
+-- A press only counts when the player was free on the field at the START of
+-- the step that polled it (A.fieldFree, per generation): B closes menus and
+-- text boxes, and the press that closes one has already changed the screen
+-- by the time the next step looks.  Turning TOGGLE RUN (or B TO RUN) off
+-- puts the latch back to walking.
+
+K.runLatched = false
+local freeBefore = false
+
+function K.toggleRunOn()
+  return C.opt("running_shoes") == "b" and C.on("toggle_run")
+end
+
+function K.resetRun()
+  K.runLatched = false
+  freeBefore = false
+end
+
+-- runs from main.lua's one input.step wrapper (C.onFrame)
+function K.runTick(game)
+  if not K.toggleRunOn() then
+    if K.runLatched or freeBefore then K.resetRun() end
+    return
+  end
+  game = game or V.game
+  local input = type(game) == "table" and game.input
+  if type(input) ~= "table" then return end
+  if freeBefore and type(input.wasPressed) == "function" then
+    local ok, pressed = C.check("toggle_run.input", input.wasPressed, input, "b")
+    if ok and pressed then K.runLatched = not K.runLatched end
+  end
+  local A = K.arm
+  freeBefore = false
+  if A and type(A.fieldFree) == "function" then
+    local ok, free = C.check("toggle_run.free", A.fieldFree, game)
+    freeBefore = ok and free == true
+  end
+end
+
 -- ------------------------------------------------------------ RUNNING SHOES
 
 local function runFrames(next, frames, ctx)
@@ -49,7 +96,12 @@ local function runFrames(next, frames, ctx)
       and not ctx.surfing and not ctx.slope and not ctx.downhill then
     local input = ctx.input
     local ok, held = false, false
-    if type(input) == "table" and input.isDown then ok, held = C.check("running_shoes.input", input.isDown, input, "b") end
+    if C.on("toggle_run") then
+      -- TOGGLE RUN: the latch decides, not whether B is down right now
+      ok, held = true, K.runLatched
+    elseif type(input) == "table" and input.isDown then
+      ok, held = C.check("running_shoes.input", input.isDown, input, "b")
+    end
     if ok and held then
       local n = tonumber(out) or 16
       out = math.max(1, math.floor(n / K.RUN_DIVISOR))
@@ -498,11 +550,15 @@ function K.installDecapFont(Font, D)
 end
 
 function K.install(mod, A)
+  K.arm = A
   mod.hooks:wrap("battle.low_health_alarm", lowHp)
   if V.generation ~= 3 then
     mod.hooks:wrap("movement.speed", runFrames)
     K.installCenterCamera()
   end
+  -- TOGGLE RUN (all generations): the B-press latch
+  C.onFrame(K.runTick)
+  mod.events:on("game.ready", K.resetRun)
 
   mod.hooks:wrap("ui.party.submenu", function(next, game, items, mon, ctx)
     local list = next(game, items, mon, ctx)

@@ -218,6 +218,29 @@ end
 -- base script), so their "can I?" half is asked here instead.
 local function mapFlag(def, key) return def ~= nil and (tonumber(def[key]) or 0) ~= 0 end
 
+-- TOGGLE RUN: true while the field is free, by the same list Player.update
+-- walks before it polls the d-pad (src/core/game3/player.lua): no menu,
+-- message, fade, warp, script or step event has the player.  Each module is
+-- only asked once it is loaded.
+function A.fieldFree()
+  local Field = req("src.core.game3.field")
+  if Field and Field.locked then return false end
+  local Fade = req("src.ui.game3.fade")
+  if Fade and Fade.lockInput then return false end
+  local Warp = req("src.core.game3.warp")
+  if Warp and Warp.isBusy and Warp.isBusy() then return false end
+  local Runtime = req("src.core.game3.runtime")
+  if Runtime and Runtime.uiBusy and Runtime.uiBusy() then return false end
+  local StepEvents = req("src.core.game3.step_events")
+  if StepEvents and StepEvents.busy and StepEvents.busy() then return false end
+  local Space = req("src.core.game3.scripting.space")
+  if Space then
+    if Space.vm and Space.vm.isRunning and Space.vm:isRunning() then return false end
+    if Space._pendingOnFrame then return false end
+  end
+  return Field ~= nil
+end
+
 function A.fieldMoveUsableHere(_, mon, name)
   local FM = FieldMoves()
   local P = req("src.core.game3.player")
@@ -1138,6 +1161,23 @@ function G.install(mod)
     end)
   else
     C.warnOnce("running_shoes.gen3", "the running-shoes check was not found")
+  end
+
+  -- TOGGLE RUN: Player.update decides `run` from B being held, then hands it
+  -- to Player.tryMove (its only caller).  With TOGGLE RUN on, the latch
+  -- (lib/common.lua: a B press on the free field flips it) decides instead,
+  -- through the same canDash check.  The bike is left alone: its own B is
+  -- the Acro Bike's hop.
+  if Player and type(Player.tryMove) == "function" then
+    C.patch(Player, "tryMove", function(orig, dir, game, run, input, ...)
+      if not Player.biking and K.toggleRunOn() then
+        local ok, can = C.check("toggle_run.canDash", Player.canDash)
+        run = (K.runLatched and ok and can) and true or false
+      end
+      return orig(dir, game, run, input, ...)
+    end)
+  else
+    C.warnOnce("toggle_run.gen3", "Player.tryMove was not found")
   end
 
   -- HIDDEN ITEM SHINE: on the ground layer, under the sprites
