@@ -7,7 +7,7 @@ return {
   tags = { "quality-of-life", "qol", "menus", "battle", "overworld", "compilation" },
   differences = {
     changed = {
-      "every toggle lives in this mod's MOD OPTIONS list (nothing is added to the START menu): EDIT START MENU on top, then the toggles A-Z, each starting at the normal game",
+      "every toggle lives in this mod's MOD OPTIONS list (nothing is added to the START menu): EDIT START MENU on top, then the toggles A-Z (TOGGLE RUN under RUNNING SHOES), each starting at the normal game",
       "a QOL COMP row in every game's own OPTIONS screen that opens QoL Comp's own toggles page (A or LEFT/RIGHT to change, B back to OPTIONS)",
       "SHOP BAG COUNT (always on): the buy list shows how many of the highlighted item you already carry, 0 when none",
       "SELECT QUICK SWITCH (always on): SELECT on a party member, then A or SELECT on another swaps them; B cancels (stands down while WoobOS is installed)",

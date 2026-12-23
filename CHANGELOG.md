@@ -3,6 +3,14 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.3] - 2026-12-22
+
+### Changed
+- TOGGLE RUN now sits right under RUNNING SHOES in the options, with
+  SCROLLING below it.
+- Theeohn's own code is now under the MIT license (1.7.2 and earlier were
+  GPL-3.0). Parts from other projects keep their own terms; see `LICENSE`.
+
 ## [1.7.2] - 2026-12-19
 
 ### Added

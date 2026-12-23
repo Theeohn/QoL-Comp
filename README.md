@@ -18,10 +18,10 @@ until you turn something on.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.2.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.3.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.2.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.3.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -47,8 +47,8 @@ The options are in two places, and both show the same settings:
 - **Mod Manager** (`F10`) → **QoL Comp** → **OPTIONS**
 
 **EDIT START MENU** is at the top, followed by the toggles in alphabetical
-order. Press **A** or **LEFT/RIGHT** to change a value. **RESET DEFAULTS** at
-the bottom puts every toggle back to the normal game (your START menu layout
+order, with TOGGLE RUN right under RUNNING SHOES. Press **A** or
+**LEFT/RIGHT** to change a value. **RESET DEFAULTS** at the bottom puts every toggle back to the normal game (your START menu layout
 is kept).
 
 | Option | Values | What it does |
@@ -69,8 +69,8 @@ is kept).
 | `REMATCH` | OFF / ON (NORMAL) / ON (TRAINING) | Rematch any trainer you've beaten. TRAINING scales their team to your progress. |
 | `RENAME` | OFF / ON | Adds a RENAME row to the party menu and the PC, and stops the "give a nickname?" question when you catch, receive or hatch a Pokémon. |
 | `RUNNING SHOES` | OFF / B TO RUN | Hold B to run. |
-| `SCROLLING` | OFF / NORMAL / FAST | Hold the d-pad in a menu and the cursor keeps moving. |
 | `TOGGLE RUN` | OFF / ON | Needs RUNNING SHOES on B TO RUN. Press B once on the field to start running and keep running; press B again to stop. B in menus and text boxes doesn't count. |
+| `SCROLLING` | OFF / NORMAL / FAST | Hold the d-pad in a menu and the cursor keeps moving. |
 
 ### Edit Start Menu
 
@@ -254,5 +254,6 @@ and the field itself are drawn as normal. If you also use
 
 ## License
 
-GPL-3.0 (see `LICENSE`), matching the project it builds on. The adapted
-HoldToScroll code is MIT; its licence notice is at the top of `lib/scroll.lua`.
+MIT for Theeohn's own code (see `LICENSE`). A few parts are other people's and
+keep their own terms, listed at the end of `LICENSE`; the main one is
+`lib/bag999.lua`, which is GPL-3.0 code from the recomp.

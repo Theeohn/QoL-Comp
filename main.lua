@@ -5,9 +5,10 @@
 -- Every option lives in this mod's own options list, reached from the Mod
 -- Manager (QoL Comp -> OPTIONS) or straight from the game's own OPTIONS
 -- screen (QOL COMP); nothing is added to the START menu.  EDIT START MENU is
--- pinned to the top of that list, the toggles follow in alphabetical order,
--- and every toggle ships OFF, so installing the mod changes nothing until a
--- toggle is turned on.  The always-on changes (shop bag count, SELECT party
+-- pinned to the top of that list, the toggles follow in alphabetical order
+-- (but TOGGLE RUN sits under RUNNING SHOES, which it needs), and every
+-- toggle ships OFF, so installing the mod changes nothing until a toggle is
+-- turned on.  The always-on changes (shop bag count, SELECT party
 -- switch, bigger bag; on Red/Blue/Yellow the EXP bar, caught icon and the
 -- Gen 2 bag) apply from the first boot.
 --
@@ -77,7 +78,8 @@ end
 V.generation = generation()
 V.game = nil
 
--- ------- options: EDIT START MENU on top, then A-Z, every toggle OFF
+-- ------- options: EDIT START MENU on top, then A-Z (TOGGLE RUN under
+-- RUNNING SHOES), every toggle OFF
 --
 -- Gen 3's manager cuts a row's value at eight characters.  Its value column
 -- has room for about twelve, so the labels that are longer -- LOW HP BEEP's
@@ -116,10 +118,10 @@ V.SCHEMA = {
   { key = "rename", label = "RENAME", type = "toggle", default = false },
   { key = "running_shoes", label = "RUNNING SHOES", type = "choice", default = "off",
     choices = { { "OFF", "off" }, { "B TO RUN", "b" } } },
-  { key = "scrolling", label = "SCROLLING", type = "choice", default = "off",
-    choices = { { "OFF", "off" }, { "NORMAL", "normal" }, { "FAST", "fast" } } },
   -- B TO RUN's other half: press B once to start running, again to stop
   { key = "toggle_run", label = "TOGGLE RUN", type = "toggle", default = false },
+  { key = "scrolling", label = "SCROLLING", type = "choice", default = "off",
+    choices = { { "OFF", "off" }, { "NORMAL", "normal" }, { "FAST", "fast" } } },
 }
 
 -- rows that only one kind of screen has
@@ -209,7 +211,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.7.2"
+mod.exports.version = "1.7.3"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 mod.exports._internal = {
