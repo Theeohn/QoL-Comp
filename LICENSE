@@ -19,3 +19,22 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+What the license above does not cover
+
+It covers Theeohn's own work in QoL Comp. These parts are other people's and
+keep their own terms:
+
+- lib/bag999.lua: copied from the Pokemon Gen 1 Recompilation Project,
+  Copyright (C) 2026 BOIS CLUB GAMES, LLC, with the stack size changed to 999.
+  GPL-3.0 with that project's additional terms; see LICENSES/GPL-3.0.txt and
+  LICENSE.MD in https://github.com/bryanthaboi/gen1recomp.
+  Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
+  (https://github.com/bryanthaboi/gen1recomp).
+- lib/scroll.lua: adapted from WizzStar's HoldToScroll mod, MIT, Copyright (c)
+  2026 WizzStar. The notice is at the top of the file.
+- FULL SCREEN MENUS in lib/gen3.lua: adapted from Panduino's
+  Gen3-Full-Height-Menus, which states no license.
+- The CHOOSE PKMN lead swap in lib/gen1.lua and lib/gen2.lua: partly adapted
+  from ZyranCZ's Trainers-Let-You-Choose-Lead-Pokemon, which states no license.

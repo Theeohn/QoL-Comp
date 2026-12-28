@@ -3,87 +3,240 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
-## [0.3.1] - 2026-12-27
+## [1.7.4] - 2026-12-27
 
-### Fixed
-- **No fog at all in Papermon's 3D on phones** and other devices that draw with
-  OpenGL ES, in Crystal, FireRed and LeafGreen. It showed most in Crystal: since
-  Papermon 1.13.0 all of it is in 3D, where most of it was flat before.
-- **Crystal with Papermon 1.13:** the fog follows its new 3D everywhere in Johto and
-  Kanto. The clear circle sat too far south outdoors, and was the wrong size and
-  in the wrong place in larger rooms.
-- FireRed and LeafGreen in 3D: the fog was a little off on the harbours' quays.
+### Added
+- FORGET HMS (OFF / ON, on by default), on every game. With it on, an HM move
+  can be chosen at any "which move should be forgotten?" question: level-ups,
+  TMs, move tutors, RARE CANDY, evolution and RELEARN.
 
 ### Changed
-- In Crystal the fog measures Papermon's view as it is drawn instead of working it
-  out, so a change to its camera or its rooms should not put the fog out of place.
-- Checked with Papermon 1.13.2; 1.12.10 still works.
-
-## [0.3.0] - 2026-12-26
-
-### Changed
-- **Denser fog on every level.** THIN is what DENSE was, and the others come
-  closer with it: THIN 6 tiles (it was 11), FOGGY 5 (9), DENSE 4 (6). What you
-  have cleared already stays clear.
-- **NIGHT FOG** takes 2 tiles off instead of 3: 4, 3 and 2 tiles at night.
-- Checked with Papermon 1.12.10.
-
-## [0.2.0] - 2026-12-23
-
-### Added
-- **The fog in [Papermon](https://github.com/Nexhas28/papermon)'s 3D**, in its 3D,
-  Original and HGSS views: FireRed, LeafGreen, and what it shows of Crystal. A
-  tree or a house is in the fog by the tile it stands on, people in it are
-  hidden, and buildings are silhouettes, as in the flat view. Papermon itself is
-  not changed.
-- **MAP SIZE:** the mini-map in SMALL, MEDIUM or LARGE. It starts on MEDIUM, 35%
-  smaller than it was before; LARGE is 15% smaller than it was, and SMALL is 15%
-  smaller than MEDIUM.
-- **NIGHT FOG** follows the hour Papermon is lit for, when another mod sets it.
+- Most toggles now start switched on. New defaults: CENTER CAMERA, FIELD MOVES,
+  FORGET HMS, FULL SCREEN MENUS, HIDDEN ITEM SHINE, KEEP TMS, RELEARN MOVES,
+  RENAME and DECAPITALIZATION on; CHOOSE PKMN on TRAINER; FAST POKECENTER on
+  FAST; LOW HP BEEP on OFF (MUTED); REMATCH on NORMAL; RUNNING SHOES on B TO RUN;
+  SCROLLING on NORMAL. EXP SHARE, GAMBLE ODDS and TOGGLE RUN still start at the
+  normal game. A toggle you have already changed keeps your setting; one you
+  never touched moves to the new default.
+- Shops on the GBA games: the count while browsing the list is gone. Emerald,
+  FireRed and LeafGreen already show IN BAG while you choose how many to buy,
+  and are now left as they are. Ruby and Sapphire never had that box, so they
+  get one of their own at the same moment. Gen 1 and Gen 2 are unchanged.
 
 ### Fixed
-- **Tiles were not remembered in 3D** on Gen 2 and 3, in any 3D view: nothing you
-  walked past was cleared, and the mini-map did not fill in.
-- **Silhouettes with pieces missing** in FireRed and LeafGreen: most of Celadon,
-  the gates on the routes, the upper floors of Pokemon Tower and Trainer Tower,
-  the Pokemon League's roof, the Sevii Islands' harbours, and the top of the
-  roof of Marts and Gyms.
-- Gen 2: people went missing in a 3D view, by the fog of the last flat map.
-- Gen 3: when a 3D view passes a frame back to the game's own flat drawing,
-  that frame now has its fog.
-- Gen 3 with TILT: people on the next map had their reflections and shadows
-  drawn in the fog.
+- KEEP TMS did nothing on Ruby, Sapphire, Emerald, FireRed and LeafGreen. The
+  GBA party menu spends the TM itself, and the toggle only covered a different
+  route. Selling, tossing, storing or giving a TM to hold still uses it up.
+- FAST POKECENTER did nothing on the five GBA games. It looked for the nurse
+  by name, but GBA scripts are known only by address. It now recognises her
+  script by what it does. FireRed and LeafGreen also ask their question in a
+  different way from the other three, which is answered now too.
+- FAST POKECENTER on Gold, Silver and Crystal: the nurse could turn her back
+  and turn round again instead of bowing. The cart bows her by facing her UP,
+  which is a bow only on its own nurse sprite. She now stays facing you and
+  bows, for a little longer than before. On a replacement sprite with no bow
+  she dips instead. Red, Blue and Yellow got the same protection.
+- RENAME on Emerald: Prof. Birch no longer asks for a nickname for your
+  starter.
+- CHOOSE PKMN on Gold, Silver and Crystal: the first Pokemon's PSN, PAR and so
+  on no longer shows on the one you picked.
 
-## [0.1.1] - 2026-12-22
+## [1.7.3] - 2026-12-22
+
+### Changed
+- TOGGLE RUN now sits right under RUNNING SHOES in the options, with
+  SCROLLING below it.
+- Theeohn's own code is now under the MIT license (1.7.2 and earlier were
+  GPL-3.0). Parts from other projects keep their own terms; see `LICENSE`.
+
+## [1.7.2] - 2026-12-19
 
 ### Added
-- **Achievements**, through
-  [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements) if
-  you have it: 15 to 20 of them, depending on the game, in a HAZY MEMORY tab.
-  What your save already remembers counts, so progress from 0.1.0 is not lost.
-  Without that mod nothing changes.
+- TOGGLE RUN (OFF / ON, off by default), on every game. With RUNNING SHOES
+  set to B TO RUN, a press of B on the field starts running and keeps you
+  running until you press B again. A B that closes a menu or text box does
+  not count.
 
-## [0.1.0] - 2026-12-22
+## [1.7.1] - 2026-12-16
 
-First version, for Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire,
-Emerald, FireRed and LeafGreen.
+### Fixed
+- Crash at boot ("Maximum stack depth reached") with SuperVoxel69 installed
+  and DECAPITALIZATION on, on Red, Blue, Yellow, Gold, Silver and Crystal.
+  With the toggle on, the game's text-width function returned an extra empty
+  value, which made SuperVoxel69's "building voxels" screen fail on every
+  frame. The GBA games use a different font and did not have this bug.
+- The same mistake in the mod's other wrappers, on every game: each now hands
+  back exactly what the game's own function returned.
+- FULL SCREEN MENUS: a failed draw can no longer leave the graphics state
+  pushed.
+
+## [1.7.0] - 2026-12-13
+
+Checked against gen1recomp v0.4.12 plus the two commits after it (f39b91e3).
+
+### Changed
+- SELECT quick switch stands down while WoobOS is installed, on every game.
+  It is meant for the game's own party menu.
+- Every fallback after an engine error now writes one warning to the log
+  instead of staying silent.
+
+### Fixed
+- CHOOSE PKMN, Gold / Silver / Crystal with WoobOS: A now closes the lead
+  list after sending the pick.
+- CHOOSE PKMN, GBA games: the "Go!" line is no longer skipped after a pick.
+- CHOOSE PKMN, Red / Blue / Yellow: picking a fainted Pokemon no longer
+  errors; it says why and asks again.
+- CHOOSE PKMN, GBA double battles: the partner's Pokemon can no longer be
+  picked as the lead too (it would have been on the field twice).
+- CHOOSE PKMN, GBA games: a refused pick shows the game's own message instead
+  of the word "fainted" or "egg".
+- RENAME and RELEARN, GBA games: they now change the real Pokemon when another
+  mod also hooks the party menu.
+
+## [1.62] - 2026-12-13
+
+### Changed
+
+- FIELD MOVES stands back while Free Roam 1.4.0 or later is installed.
+  Free Roam now has the same field moves built in, always on. QoL Comp
+  sees Free Roam's `fieldMoves` export and adds no rows of its own, so no
+  move is listed twice. With an older Free Roam, or without it, FIELD
+  MOVES works as before.
+
+## [1.61] - 2026-11-29
+
+A review pass: bug fixes, error reporting and per-frame cost. No option,
+value or default has changed.
+
+### Fixed
+
+- HIDDEN ITEM SHINE now shows on Gold, Silver and Crystal. The ground-pass
+  wrapper called its drawer before the drawer was declared, so it reached
+  for a global that was never set. The error was caught and dropped, and no
+  sparkle was ever drawn.
+- FIELD MOVES on the Gen 3 games could stay off for a whole session. The
+  TM/HM table was built once and never rebuilt, so a lookup made before the
+  game's data had loaded kept an empty table. An empty walk is no longer
+  kept, and the table is rebuilt on every game load.
+- The Gen 2 pocketed bag on Red, Blue and Yellow could leave the graphics
+  stack one level deeper on every frame if its pocket header failed to
+  draw, until LÖVE stopped with a stack overflow. The state is now always
+  popped.
+- Gen 1's shop list puts its item counts back even if the list fails to
+  draw. Before, a failed draw left rows showing the borrowed "×999" label
+  with no count.
+- FULL SCREEN MENUS keeps the menu on whole pixels. The scale is kept to two
+  decimal places, rounded down so it never overruns the window, and the
+  menu's corner is placed on a whole pixel, so no column of the scaled menu
+  comes out wider than its neighbours.
+
+### Changed
+
+- Failures that were silently dropped are now logged once each in the mod
+  log, which helps bug reports. This covers sound cues, the rematch
+  battle music and flags, the nickname-skip answer, EXP SHARE's Gen 3 EVs,
+  option reads and START menu layout saves. The game still carries on
+  exactly as before.
+- When a draw that QoL Comp adds (EXP bars, shop counts, hidden-item
+  sparkles) fails part-way, the colour it had set is put back, so the rest
+  of the frame is not tinted. The failure is logged once.
+- Less garbage collection while menus are open. The shop counts on every
+  generation and the Gen 3 options page no longer build new functions or
+  option tables every frame, and Gen 3's "IN BAG" label is looked up once
+  per session instead of every frame.
+
+### Development
+
+- `.luacheckrc` added (LuaJIT 2.1 profile). `luacheck .` now reports no
+  warnings. It is a dotfile, so it stays out of the release zip.
+- 13 new headless tests (740 in all) cover the Gen 2 sparkle, the draw
+  guard's colour restore and log-once, two-place scale rounding and the
+  FULL SCREEN MENUS scale.
+
+## [1.6] - 2026-11-26
 
 ### Added
-- **Fog of war on the overworld**, indoors and in caves, counted in map tiles:
-  the same whatever the zoom, and a circle on the ground with TILT on.
-- **Memory:** every tile that has been inside your circle stays clear for good,
-  in your save file.
-- **FOG:** THIN (you see 11 tiles), FOGGY (9), DENSE (6). Past that the fog is
-  solid.
-- **Landmarks:** buildings are soft silhouettes in the fog. People, overworld
-  Pokémon and items are hidden.
-- **NIGHT FOG** (OFF to start): 3 tiles less at night, on the game's clock or
-  another mod's.
-- **Flying with Free Roam:** 2 tiles farther in the air on every FOG setting,
-  except with NIGHT FOG on.
-- **SHOW MINI-MAP:** a round map under the same fog. OFF, START MENU,
-  OVERWORLD or BOTH, in the corner you choose.
-- **MAP THEME:** the mini-map's rim as a POKE BALL (red and white), GREAT BALL
-  (blue and white), ULTRA BALL (yellow and black) or MASTER BALL (purple and
-  white).
-- Exports for other mods: time sources, the radius, cleared tiles.
+
+- EXP SHARE: OFF / ON (GEN2) / ON (GEN6), on all eleven games.
+  - ON (GEN2): after the normal award, the next Pokémon in the party (not
+    fainted, not an egg, didn't fight) gets half the EXP and half the EVs or
+    stat exp of each Pokémon that fought.
+  - ON (GEN6): every non-fainted, non-egg Pokémon in the party gets EXP when
+    a foe faints or is caught. Pokémon that fought get the full amount each;
+    the rest get 50%. Every one of them gets the full EVs, level 100 included.
+    A held EXP. SHARE has no effect in this mode.
+  - Both modes pay through each game's own EXP routine, so level-ups, moves,
+    evolutions, the traded and Lucky Egg boosts and Pokérus work as normal.
+    That includes mods that split Gen 1's SPECIAL stat.
+
+## [1.53] - 2026-11-25
+
+### Fixed
+
+- EDIT START MENU no longer rearranges rows on its own. The layout is now a
+  single stored column in your order. The editor shows it, MOVE swaps two
+  neighbouring rows in it, and the START menu is its rows sorted by that
+  column with hidden ones left out. The old rules that ranked placed rows,
+  appended "the rest" and kept QUIT last could reshuffle rows you'd placed
+  (a row put below QUIT jumped back above it, for example). They're gone,
+  on every game.
+- A row that appears later (POKéDEX and POKéGEAR on Gold, Silver and
+  Crystal, or a mod installed since) goes just above the row that follows it
+  in the game's own menu, once, and stays wherever you then put it.
+
+### Changed
+
+- RUNNING SHOES (B TO RUN) on Gen 3 now lets you run anywhere you can walk,
+  including indoors, in long grass, in hot springs, and on Pacifidlog's logs
+  and Fortree's bridges. This works with or without the real shoes. Bike,
+  surfing and underwater are unchanged.
+
+## [1.52] - 2026-11-25
+
+### Fixed
+
+- EDIT START MENU's list was not always the START menu's order, so moves
+  landed in the wrong place. The editor listed rows in the order the mod first
+  saw them. On Crystal, POKéDEX and POKéGEAR unlock after that, so they sat at
+  the bottom of the editor while the menu kept them near the top. A row that
+  appeared after a layout was set was also placed differently in each (above
+  QUIT in the menu, after it in the editor). The editor and the START menu are
+  now laid out by the same code on every game, so the list you edit is the
+  menu you get.
+
+## [1.51] - 2026-11-25
+
+### Fixed
+
+- EDIT START MENU changes now show as soon as you back out of the editor.
+  On Gold, Silver, Crystal and the Gen 3 games, the editor is reached from
+  inside the START menu (START → OPTION → QOL COMP, or START → MODS). Those
+  games go back to the START menu that was already open, built before the
+  edit, so the new order or hidden rows didn't appear until START was closed
+  and opened again. The open menu is now rebuilt after every MOVE, HIDE, SHOW
+  and RESET LAYOUT. Red, Blue and Yellow already rebuilt it.
+
+## [1.5] - 2026-11-25
+
+### Fixed
+
+- EDIT START MENU could list rows twice, slightly out of order. A row
+  learned once by its id and once by its label is now one row. The editor
+  lists only the rows the START menu actually shows, and a layout that
+  was already doubled is repaired the first time it loads.
+- The QOL COMP button in the game's OPTIONS screen opened the Mod Manager's
+  mod list. It now opens QoL Comp's own toggles, on every game; B returns to
+  OPTIONS.
+
+### Changed
+
+- RENAME is now in the PC too: on the menu a Pokémon opens in a box (and,
+  on Gen 3, in the party list), just above CANCEL.
+- RENAME also skips the "give a nickname?" question when a Pokémon joins
+  you (catches, gifts, the Bug-Catching Contest and egg hatches on every
+  game). It keeps its species name, as answering NO would.
+- Shorter description in the Mod Manager.
+
+## [1.4] - 2026-11-25
+
+First public release.
