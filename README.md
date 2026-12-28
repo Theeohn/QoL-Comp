@@ -1,259 +1,189 @@
-# QoL Comp
+# Hazy Memory
 
-A quality-of-life compilation for **Gen 1, Gen 2 and Gen 3**: seventeen
-toggles, a START menu editor and a few small always-on fixes, in one mod.
-Every toggle starts at the normal game, so installing it changes nothing
-until you turn something on.
+A fog of war for the overworld. Solid fog covers everywhere you have not been,
+and everywhere you have been stays clear for good. Works on **Gen 1, Gen 2 and
+Gen 3**, all 11 games.
 
-- **Faster everyday play:** hold the d-pad to scroll menus, run with B, a
-  quicker Pokémon Center, TMs that aren't used up.
-- **More control:** rename from the party menu or PC, relearn moves, use field
-  moves without teaching them, pick who leads a battle, rematch beaten
-  trainers, share EXP with the whole team.
-- **Easier on the eyes:** normal-case text instead of ALL CAPS, a centred
-  camera on the Game Boy games, full-screen menus on the GBA games.
-- **Your START menu, your way:** move or hide any row, including rows other
-  mods add.
+- **Counted in tiles, not in screen.** Zooming out shows you more fog, not more
+  map.
+- **It remembers.** A tile that has been inside your circle is never
+  fogged again, whatever you change later. The memory is part of your save file.
+- **Landmarks stand out.** Buildings are soft dark silhouettes in the fog, with or
+  without TILT. Nothing else shows.
+- **People, overworld Pokémon and items are hidden.** You find them by going
+  there.
+- **Everywhere:** towns, routes, caves, buildings.
+- **A round mini-map** that fills in as you explore.
+
+Only the picture changes. Trainers, wild Pokémon, items and scripts all work
+as they always did under the fog: a trainer can still spot you out of it.
 
 ## Install
 
-**Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.3.zip` onto the game window). Works the same on Windows, Mac and
-Linux.
+**Easiest:** in the game's launcher, use **Import mod .zip** (or drag
+`Hazy-Memory-0.3.1.zip` onto the game window).
 
-**Manually:** unzip `qol_comp-1.7.3.zip` into a `qol_comp` folder inside the
-game's `mods` folder:
-
-| OS | Mods folder |
-| --- | --- |
-| Windows | `%APPDATA%\LOVE\pokemon-love2d\mods\qol_comp` |
-| macOS | `~/Library/Application Support/LOVE/pokemon-love2d/mods/qol_comp` |
-| Linux | `~/.local/share/love/pokemon-love2d/mods/qol_comp` |
-
-(Portable installs keep `mods` in the game's own folder instead.)
-
-Either way, finish by enabling **QoL Comp** in the Mod Manager (`F10`) or a
-profile.
-
-Supports Red/Blue/Yellow, Gold/Silver/Crystal, and
-Ruby/Sapphire/Emerald/FireRed/LeafGreen.
+**Manually:** unzip it into a `Hazy-Memory` folder inside the game's `mods`
+folder.
 
 ## Options
 
-The options are in two places, and both show the same settings:
+| Option | Values | |
+|---|---|---|
+| HAZY MEMORY | **ON** / OFF | OFF: no fog, and nothing new is remembered |
+| FOG | THIN / **FOGGY** / DENSE | how far you see, below |
+| NIGHT FOG | ON / **OFF** | ON: you see 2 tiles less at night |
+| SHOW MINI-MAP | OFF / **START MENU** / OVERWORLD / BOTH | when it is on screen |
+| MAP SIZE | SMALL / **MEDIUM** / LARGE | how big the mini-map is; SMALL is 15% smaller than MEDIUM |
+| MAP THEME | **POKE BALL** / GREAT BALL / ULTRA BALL / MASTER BALL | the colours of the mini-map's rim |
+| MAP CORNER | **TOP LEFT** / TOP RIGHT / BOTTOM LEFT / BOTTOM RIGHT | |
 
-- the game's own **OPTIONS** screen → **QOL COMP**, at the bottom of the list.
-  This opens QoL Comp's toggles directly; **B** takes you back to OPTIONS.
-- **Mod Manager** (`F10`) → **QoL Comp** → **OPTIONS**
+| | You see | At night, with NIGHT FOG |
+|---|---|---|
+| THIN | 6 tiles | 4 tiles |
+| FOGGY | 5 tiles | 3 tiles |
+| DENSE | 4 tiles | 2 tiles |
 
-**EDIT START MENU** is at the top, followed by the toggles in alphabetical
-order, with TOGGLE RUN right under RUNNING SHOES. Press **A** or
-**LEFT/RIGHT** to change a value. **RESET DEFAULTS** at the bottom puts every toggle back to the normal game (your START menu layout
-is kept).
+Flying with Free Roam's FLIGHT, you see **2 tiles farther** on every setting:
+it is a better view from up there. Not with NIGHT FOG on, though.
 
-| Option | Values | What it does |
-| --- | --- | --- |
-| `EDIT START MENU` | press A | Opens the START menu editor (see below). |
-| `CENTER CAMERA` | OFF / ON | *Gen 1/2 only.* Puts the player on the true centre of the screen. The Game Boy screen is an even 10 tiles wide, so the original sits the player half a tile left of centre. |
-| `CHOOSE PKMN` | OFF / TRAINER / T+WILD | The opponent comes out first, then you choose which Pokémon to send out. TRAINER asks in trainer battles; T+WILD in wild battles too. B keeps your normal lead. |
-| `DECAPITALIZATION` | OFF / ON | Changes ALL-CAPS text to normal case in dialogue, battles and menus. |
-| `EXP SHARE` | OFF / ON (GEN2) / ON (GEN6) | ON (GEN2): the next Pokémon in the party also gets half the EXP and EVs. ON (GEN6): the whole team shares the EXP, and catching pays out too. |
-| `FAST POKECENTER` | OFF / FAST / NOW | FAST: the nurse's first line, then straight to healing. NOW: heals with no text at all. Either way you're turned away from the counter afterwards. |
-| `FIELD MOVES` | OFF / ON | A Pokémon can use a field move it doesn't know, if you have the TM/HM, it could learn the move, and the move would work right where you are. With Free Roam 1.4.0 or later installed this does nothing: Free Roam has the same field moves built in, always on. |
-| `FULL SCREEN MENUS` | OFF / ON | *Gen 3 only.* Full-screen menus (bag, party, summary, Pokédex, PC) are scaled up to the window's height. |
-| `GAMBLE ODDS` | NORMAL / LUCKY | LUCKY makes the Game Corner pay out about twice as often. |
-| `HIDDEN ITEM SHINE` | OFF / ON | A small twinkle shows where a hidden item is. |
-| `KEEP TMS` | OFF / ON | TMs aren't used up when you teach them. |
-| `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) silences the low-HP alarm. ON (BEEPS) is the normal game. |
-| `RELEARN MOVES` | OFF / ON | Adds a RELEARN row to the party menu. |
-| `REMATCH` | OFF / ON (NORMAL) / ON (TRAINING) | Rematch any trainer you've beaten. TRAINING scales their team to your progress. |
-| `RENAME` | OFF / ON | Adds a RENAME row to the party menu and the PC, and stops the "give a nickname?" question when you catch, receive or hatch a Pokémon. |
-| `RUNNING SHOES` | OFF / B TO RUN | Hold B to run. |
-| `TOGGLE RUN` | OFF / ON | Needs RUNNING SHOES on B TO RUN. Press B once on the field to start running and keep running; press B again to stop. B in menus and text boxes doesn't count. |
-| `SCROLLING` | OFF / NORMAL / FAST | Hold the d-pad in a menu and the cursor keeps moving. |
+## Mini-map
 
-### Edit Start Menu
+The map you are on, with you in the middle. Gold dots are doors and ways out
+you have cleared.
 
-Press A on an entry to get **MOVE** and **HIDE** (or **SHOW** for a hidden
-one). MOVE picks the entry up; UP/DOWN carries it and A or B puts it down.
+## Achievements
 
-- The editor's list is your START menu, top to bottom. Every row stays
-  exactly where you put it.
-- Each generation keeps its own layout.
-- Rows added by other mods (like GAMESHARK) can be moved and hidden too.
-- A row that appears later (POKéDEX or POKéGEAR once you get them, a mod you
-  install) goes just above the row that comes after it in the game's own
-  menu, or at the bottom if nothing does. After that it stays where you put
-  it.
-- **MODS** can be moved but never hidden, so the Mod Manager is always
-  reachable.
-- **RESET LAYOUT**, the last row, restores the game's own order and shows
-  everything again.
-- Changes show straight away, including in a START menu that's still open
-  behind the editor.
-- The editor lists what the START menu showed the last time it was opened, so
-  open the START menu once before your first edit, and again after installing
-  a mod that adds a row. A row that's gone (a mod you've removed) drops off
-  the list but keeps its place in case it comes back.
+With [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements)
+installed, Hazy Memory adds its own list in a HAZY MEMORY tab. It counts what
+your save remembers, so tiles you cleared before count too.
 
-### More on each option
+**In every game**
 
-**Choose Pkmn.** The battle opens as normal; when the opponent is out, the
-party list opens and the Pokémon you pick is sent out exactly as your first one
-would have been. Your party order doesn't change, and it doesn't count as a
-switch. Fainted Pokémon and eggs can't be picked, and if only one Pokémon can
-battle you aren't asked. Link, Safari, Bug-Catching Contest and tutorial
-battles are left alone.
+| | | Points |
+|---|---|---|
+| Out of the Fog | Clear 1,000 tiles | 5 |
+| Breaking Through | Clear 3,000 tiles | 10 |
+| Clearer by the Mile | Clear 6,000 tiles | 15 |
+| Crystal Clear | Clear 10,000 tiles | 25 |
+| Nothing Left to See | Fully clear a route | 10 |
+| Town Planner | Fully clear every town and city | 90 |
+| Halfway There | Clear 50% of the overworld | 100 |
+| The Whole Picture | Clear 100% of the overworld | 100 |
+| Bird's-Eye View | Clear 1,000 tiles from the air (only with Free Roam) | 10 |
 
-**Decapitalization.** Names and menu words become Title Case (PALLET TOWN →
-Pallet Town, QUICK ATTACK → Quick Attack, ITEM / RUN → Item / Run, HALL OF FAME
-→ Hall of Fame). A sentence written in capitals gets sentence case ("WHAT IS
-IT?" → "What is it?"). Abbreviations keep their capitals (TM, HM, PKMN, HP, PP,
-PC, ID, OK), and so does any word with a digit in it (TM01, B1F). No word
-changes length, so nothing moves or re-wraps. Braille is left alone.
+There is a hidden one too.
 
-**Field Moves.** With [Free Roam](https://github.com/Theeohn/Free-Roam)
-1.4.0 or later installed, Free Roam adds these rows itself (always on, the
-same rules), and this toggle stands back so no move is listed twice.
+**Red, Blue, Yellow:** Can't See the Forest, Sea Fog, Safari Guide, Downhill No
+Brakes, The Unknown Dungeon, Who Turned Out the Lights?
 
-The move appears in the Pokémon's party menu only when it
-would work right now, decided by the game's own check: SURF facing water,
-WATERFALL / WHIRLPOOL facing one, DIVE on a dive spot, CUT facing a cuttable
-tree, HEADBUTT facing a Headbutt tree, ROCK SMASH facing a breakable rock,
-STRENGTH facing a boulder, FLASH in an unlit cave, FLY / TELEPORT outdoors, DIG
-in a cave, SWEET SCENT where wild Pokémon live, SECRET POWER facing a base
-spot, SOFTBOILED / MILK DRINK with HP to spare.
+**Gold, Silver, Crystal:** Written in Stone, Tree Cover, On Thin Ice, Eye of the
+Whirlpool, Who Turned Out the Lights?, Two Regions One Map, Someone's at the Top
 
-- You need the HM's badge, as normal.
-- No TM/HM in the bag, no row. A move no TM/HM teaches (TELEPORT, SOFTBOILED,
-  MILK DRINK) works only for a Pokémon that knows it.
-- The menu still holds eight rows; extra moves don't appear.
+**Ruby, Sapphire, Emerald:** Where There's Smoke, That's Not Fog, That's Not Fog
+Either, ...there's Pyre, Ghost Ship, Murky Depths, Low Tide High Tide, Head Above
+the Clouds
 
-**Rename.** Opens the naming screen with an empty keyboard, like the Name
-Rater. Confirming with nothing typed (or the same name) keeps the old name, and
-the game tells you which happened. Not shown in battle or for eggs.
+**FireRed, LeafGreen:** the six from Red and Blue, and Island Hopper, Mind the
+Lava, Lost and Found, Seven Chambers
 
-In the PC, RENAME is on the menu you get by picking a Pokémon, just above
-CANCEL: WITHDRAW and DEPOSIT on Gen 1, the box lists on Gen 2, and the
-storage boxes and party on Gen 3. Gen 3's MOVE ITEMS mode doesn't get it.
+"Fully clear" and "100%" mean every tile you can walk, surf or dive to. Trees,
+walls and corners nobody can reach don't count, and neither do islands that need
+an event ticket. In the games with two regions, Town Planner asks for the first
+one (Johto, or Kanto in FireRed and LeafGreen); the other towns have an
+achievement of their own.
 
-While RENAME is on, the game no longer asks for a nickname when a Pokémon
-joins you: catching one, receiving a gift, the Bug-Catching Contest, or an egg
-hatching. It keeps its species name, as if you'd answered NO, and you can name
-it from the party menu or the PC whenever you like. Pokémon the game names itself (a
-trade, Shuckie) are unchanged.
+## Good to know
 
-**Relearn Moves.** Lists every level-up move the Pokémon could know at its
-level but doesn't right now, read from the game's current data (so learnset
-mods are respected). Pick one and the game's normal "forget a move?" screen
-takes over. On Gen 3 it opens the game's own Move Relearner.
+- **Dark caves.** In the GBA games an unlit cave shows you a small circle, so
+  only that much is cleared until you use FLASH. Red to Crystal darken the
+  whole cave instead, and the fog there is dark to match.
+- **Trainers who spot you** come into sight and stay in sight.
+- **3D views:** the fog is drawn in **Papermon**'s. Others (voxel mods and other
+  render pipelines) draw the world themselves, without fog; what you walk past
+  there is remembered all the same, and the mini-map fills in.
+- **New towns from other mods:** their buildings are found from their doors.
 
-**Rematch.** Talk to a beaten trainer and they ask *"Would you like a
-rematch?"*. NO gives their usual line; YES starts the battle.
+## Works with
 
-- **ON (NORMAL):** the same team as the first time.
-- **ON (TRAINING):** the team is scaled to you. Their strongest Pokémon matches
-  your level, and the rest keep the same gaps below it. Your level is
-  whichever is higher: the usual level for your badge count, or your team's
-  average.
-- Gen 1/2: rematches don't give badges or TMs again. Gen 3: the trainer's own
-  script runs the battle, and they're marked as beaten again afterwards.
+It needs none of these. Each one it finds, it works with:
 
-**Running Shoes.**
+- **[Papermon](https://github.com/Nexhas28/papermon):** the same fog in its 3D,
+  Original and HGSS views, over the ground you have not been to, with the
+  silhouettes of its 3D buildings. Switch views with F7 as you like: they share
+  one memory. It works in FireRed, LeafGreen and all of Crystal. Checked with
+  Papermon 1.13.2.
+- **[Free Roam](https://github.com/Theeohn/Free-Roam):** your circle
+  follows you off the grid at any angle, and is 2 tiles wider while you fly.
+- **[WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns):** Night Fog
+  follows its day and night.
+- **[Day & Night](https://github.com/somekindawizard/rse-day-night):** a time
+  locked in its TIME OF DAY option counts for Night Fog too.
+- **[Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements):**
+  see above.
+- **[Vivid Worlds](https://github.com/poooooby/wilds-of-hoenn)** and
+  **[Vivid Worlds OG](https://github.com/poooooby/vivid-worlds-og):** their
+  overworld Pokémon are hidden by the fog.
 
-- Gen 1/2: hold B while walking to move about 1.78× faster, with a quicker
-  walk animation to match. Not on a bike, while surfing, or on slopes.
-- Gen 3: the game's own Running Shoes, unlocked from the start, with the
-  game's own speed and animation. You can run anywhere you can walk:
-  indoors, in long grass, in hot springs, and on Pacifidlog's logs and
-  Fortree's bridges. This holds whether or not you have the real shoes.
-  Not on a bike, while surfing, or underwater.
-- Gen 1/2 already let you run anywhere you can walk.
-- **TOGGLE RUN** (off by default) turns B TO RUN into a switch: press B to
-  start running, press it again to stop, on every game. It does nothing
-  unless RUNNING SHOES is set to B TO RUN, and turning either off puts you
-  back to walking. The Acro Bike's B is left alone.
+## For mod makers
 
-**Scrolling.** FAST waits 14 frames, then moves every 8. NORMAL is gentler: 19
-frames, then every 11.
+`mod:find("Hazy-Memory")` gives you `exports` (`apiVersion` 1).
 
-**Gamble Odds.** Covers the slot machines on every game and Gold/Silver/
-Crystal's Card Flip. Emerald's roulette isn't changed.
+**Your mod changes the time of day?** On Gen 1 and 2, return your period from
+the engine's `world.tod` hook and Night Fog follows it. On any generation you
+can also say so directly:
 
-**EXP Share.** Works on all eleven games, through each game's own EXP
-routine, so level-ups, new moves and evolutions happen as normal. "EVs" means
-stat experience on Gen 1/2.
+```lua
+mod.events:on("game.ready", function()
+  local hazy = mod:find("Hazy-Memory")
+  if hazy and hazy.exports.registerTimeSource then
+    hazy.exports.registerTimeSource("my_mod", function()
+      return isNightInMyMod and "night" or "day"
+    end)
+  end
+end)
+```
 
-- **ON (GEN2):** everyone who fought gets their normal EXP. Then, for each
-  of them, the next Pokémon down the party list that didn't fight also gets
-  half that EXP and half those EVs. The search wraps to the top of the list
-  and skips fainted Pokémon and eggs. Each Pokémon is paid this way at most
-  once per KO.
-- **ON (GEN6):** when a foe faints, every Pokémon in the party that isn't
-  fainted or an egg gets EXP. The ones that fought get the full amount each,
-  not split between them. The rest get 50%. All of them get the full EVs,
-  including level 100 Pokémon. Catching a wild Pokémon pays out the same way.
-  A held EXP. SHARE (Gen 2/3) has no effect in this mode. The Pokémon that
-  fought show their "gained EXP" message; the rest are paid quietly, but
-  their level-ups still show.
-- On Gen 3, EVs are whole numbers, so ON (GEN2)'s half rounds down. A foe
-  worth 1 EV gives the next Pokémon none.
-- Mods that split Gen 1's SPECIAL into Special Attack and Special Defense
-  work with both modes. QoL Comp pays through the game's own routine, which
-  pays every stat the game has.
+The function may return `"night"` / `"day"` (or the engine's `NITE`, `MORN`,
+`DAY`), `true` for night / `false`, an hour from 0 to 23 (night is 20 to 4), or
+nil for no answer. It is asked about once a second. The first answer wins:
 
-**Fast Pokecenter.** The healing animation still plays in both modes.
+1. sources registered here, newest first
+2. the `world.tod` hook, when a mod is on it (Gen 1 and 2)
+3. Day & Night's locked time (Ruby, Sapphire, Emerald)
+4. WoobleSpawns' `exports.period()`
+5. the hour Papermon's 3D is lit for, when a mod gives it one
+6. the game's own clock (Gen 2, and Ruby, Sapphire, Emerald)
+7. the device's clock
 
-**Full Screen Menus.** Menus that sit over the field (START, yes/no boxes)
-and the field itself are drawn as normal. If you also use
-*Gen3-Full-Height-Menus*, turn this off.
+| Export | |
+|---|---|
+| `registerTimeSource(id, fn)`, `unregisterTimeSource(id)` | as above |
+| `isNight()` | true or false, and where the answer came from |
+| `radius()` | how many tiles the player sees now |
+| `isCleared(mapId, x, y)` | has the player cleared this tile? |
+| `keepInSight(actor)` | keep someone in sight over the fog, for a scene |
 
-## Always on
+## Tools
 
-| Change | Games |
-| --- | --- |
-| **Shop bag count:** the highlighted item in a shop shows how many you already have, as "×6 in bag". | all |
-| **SELECT quick switch:** in the party menu, SELECT on a Pokémon, then A or SELECT on another, swaps them. B cancels. Stands down while WoobOS is installed. | all |
-| **Bigger bag:** up to 999 of an item in one stack. On Gen 1/2 the item pocket also holds 255 different items. | all |
-| **EXP bar:** in battle under your HP bar, and in the party menu. | Red/Blue/Yellow |
-| **Caught icon:** a ball marker next to wild Pokémon you already own. | Red/Blue/Yellow |
-| **Gen 2 bag:** with Gold, Silver or Crystal imported, the bag uses Gen 2's four pockets. LEFT/RIGHT switches pockets. | Red/Blue/Yellow |
-
-## Things to know
-
-- **Gen 3 bigger bag:** stacks go to 999, but each pocket keeps its usual
-  number of slots. Adding slots would break Gen 3 saves.
-- **Gen 1/2 running** is 1.78×, not a round number: the game moves in whole
-  frames per step, and a 9-frame step is the closest it gets to 1.7×.
-- **Translation mods:** DECAPITALIZATION's word lists are English, so in a
-  translated game it only fixes names that are still in capitals.
-- Each feature switches itself off and logs a warning if the part of the game
-  it relies on is missing, rather than crashing.
-- If anything looks wrong, turn that option off. The normal game returns
-  straight away.
-- Other UI mods can override a QoL toggle without causing problems. For
-  example, SHOP BAG COUNT can be on while another mod changes how the shop
-  works entirely.
+`tools/` holds what `lib/landmark_data.lua` and `lib/atlas_data.lua` were worked
+out with. They need the engine's source and your own ROM.
 
 ## Credits
 
-**Contributors**
+- **AverageConsumer**, for
+  [Kanto Gear](https://github.com/AverageConsumer/kanto-gear) (MIT): the
+  mini-map's terrain is adapted from its map widget. See
+  `THIRD_PARTY_NOTICES.md`.
+- **Nexhas28**, for [Papermon](https://github.com/Nexhas28/papermon), whose 3D the fog
+  is fitted to. None of its code is included.
+- **poooooby (Wooble)**, for
+  [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), whose
+  published day and night Night Fog can follow.
+- **ElvieBlooms**, for
+  [Recomp Achievements](https://github.com/ElvieBlooms/recomp_achievements),
+  which the achievements run on.
+- **BOIS CLUB GAMES, LLC**, for the
+  [recomp](https://github.com/bryanthaboi/gen1recomp) this is built for.
 
-- **Theeohn**: author.
-- **Claude** (Anthropic): co-developer.
-
-**With thanks to the modders whose work this builds on**
-
-- **piftee**: [gen1recomp-modern-ui-suite](https://github.com/piftee/gen1recomp-modern-ui-suite), **Nexhas28**: [qol_toggles](https://github.com/Nexhas28/qol_toggles), and **Waifu4Life**: [Project-Highlander-Gen3](https://github.com/Waifu4Life/Project-Highlander-Gen3). Used as references for where quality-of-life features hook into the game.
-- **WizzStar**: [PKMN-G123R-HoldToScroll-Mod](https://github.com/WizzStar/PKMN-G123R-HoldToScroll-Mod) (MIT). SCROLLING is adapted from it.
-- **Panduino**: [Gen3-Full-Height-Menus](https://github.com/Panduino/Gen3-Full-Height-Menus/). FULL SCREEN MENUS is adapted from it.
-- **ZyranCZ**: [Trainers-Let-You-Choose-Lead-Pokemon](https://github.com/ZyranCZ/Trainers-Let-You-Choose-Lead-Pokemon). CHOOSE PKMN follows its approach of placing the choice inside the battle's own opening.
-- **Nezara**: [gen1recomp-centered-camera](https://github.com/Nezara/gen1recomp-centered-camera). CENTER CAMERA is built on its explanation of the 8-pixel offset.
-- Built for the Pokémon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
-  (https://github.com/bryanthaboi/gen1recomp).
-
-## License
-
-MIT for Theeohn's own code (see `LICENSE`). A few parts are other people's and
-keep their own terms, listed at the end of `LICENSE`; the main one is
-`lib/bag999.lua`, which is GPL-3.0 code from the recomp.
+MIT License, see `LICENSE`. No game art or ROM data is included.
