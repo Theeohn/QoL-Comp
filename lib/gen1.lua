@@ -417,6 +417,35 @@ function G.turnPlayerAround(ow)
   if away then player.facing = away end
 end
 
+-- a stand-in for the nurse whose bow is drawn from the right frame; reads and
+-- writes everything else straight through to her
+function G.bowingNurse(npc)
+  local stoodAt = nil
+  return setmetatable({}, {
+    __index = npc,
+    __newindex = function(_, key, value)
+      if key == "frameOverride" then
+        if value ~= nil then
+          local frame = K.bowFrame(npc.sprite)
+          if frame then
+            value = frame
+          else
+            value = 0
+            if type(npc.py) == "number" and not stoodAt then
+              stoodAt = npc.py
+              npc.py = stoodAt + K.BOW_DIP
+            end
+          end
+        elseif stoodAt then
+          if npc.py == stoodAt + K.BOW_DIP then npc.py = stoodAt end
+          stoodAt = nil
+        end
+      end
+      npc[key] = value
+    end,
+  })
+end
+
 local DARK = { 0.2, 0.2, 0.2 }
 
 local function drawSparkle(x, y)
@@ -563,6 +592,31 @@ function G.install(mod)
     return orig(game, text, onDone, opts)
   end)
   mod.events:on("map.entered", function() nurse = nil end)
+
+  -- Her bow.  The engine names the frame (1, or 3 on Yellow), which is right
+  -- for the cart's sheets; on another mod's sheet frame 1 is her back.  The
+  -- closing steps are handed a stand-in that passes everything through to the
+  -- real nurse except that one frame number (lib/common.lua K.bowFrame).
+  C.patch(OW, "finishNurseHeal", function(orig, self, bye, onDone, npc, ...)
+    if not nurse or type(npc) ~= "table" then return orig(self, bye, onDone, npc, ...) end
+    return orig(self, bye, onDone, G.bowingNurse(npc), ...)
+  end)
+
+  -- FORGET HMS: the forget list's own A press, with its HM check answered
+  -- (lib/common.lua K.forgetAs)
+  local okLearn, MoveLearnMenu = C.check("require.move_learn", require, "src.ui.MoveLearnMenu")
+  if okLearn and type(MoveLearnMenu) == "table" then
+    C.patch(MoveLearnMenu, "update", function(orig, self, ...)
+      if self.selecting and C.on("forget_hms") then
+        local input = self.game and self.game.input
+        local move = self.mon and self.mon.moves and self.mon.moves[self.index]
+        if input and move and K.HM_MOVES[move.id] and input:wasPressed("a") then
+          return K.forgetAs(self.game.data, self.mon, self.index, orig, self, ...)
+        end
+      end
+      return orig(self, ...)
+    end)
+  end
 
   -- RUNNING SHOES: the leg cadence keeps pace with the shorter step
   local Player = require("src.world.Player")

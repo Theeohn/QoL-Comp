@@ -96,6 +96,12 @@ local GIFT_QUESTIONS = {
   "LittlerootTown_ProfessorBirchsLab_Text_WhyNotGiveNicknameToMon",
 }
 
+-- Emerald's Prof. Birch asks about the starter with a line the engine keeps
+-- by address only, so it cannot be looked up by name; his words are matched
+-- instead ("While you're at it, why not give a nickname to that TREECKO?").
+-- The Name Rater's question never says this.
+local GIFT_WORDS = { "why not give a nickname to" }
+
 local function norm(s)
   return (tostring(s or ""):gsub("%s+", " "):gsub("^ ", ""):gsub(" $", ""))
 end
@@ -161,6 +167,10 @@ local function installGen3(mod)
   local function isGiftQuestion(vm, row)
     local text = shownText(vm, row)
     if not text or text == "" then return false end
+    local lower = text:lower()
+    for _, words in ipairs(GIFT_WORDS) do
+      if lower:find(words, 1, true) then return true end
+    end
     for _, key in ipairs(GIFT_QUESTIONS) do
       local okH, has = C.check("nickskip.gift_text", RomText.has, key)
       if okH and has then

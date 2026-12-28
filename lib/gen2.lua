@@ -326,13 +326,21 @@ local function commitLead(screen, index, mon, sendoutRow)
   screen.shownHp = screen.shownHp or {}
   screen.shownHp.player = mon.hp or 0
   screen.shownLevel = mon.level or 1
+  -- the status the HUD prints is cached too: without this the first Pokemon's
+  -- PSN / PAR stayed on screen for the one that was sent out instead
+  if type(screen.shownStatus) == "table" then screen.shownStatus.player = mon.status or false end
   if type(screen.expPixels) == "function" then
     screen.shownExp = screen:expPixels(mon, mon.level, mon.experience)
   end
   if screen.hpAnim and screen.hpAnim.side == "player" then screen.hpAnim = nil end
   screen.expAnim = nil
   if type(screen.name) == "function" then
-    sendoutRow.text = "Go! " .. screen:name(mon) .. "!"
+    -- the game's own line, so a translated game keeps its words
+    local ok, text = false, nil
+    if type(screen.goMonText) == "function" then
+      ok, text = C.check("choose_pkmn.go_text", screen.goMonText, screen, screen:name(mon))
+    end
+    sendoutRow.text = ok and type(text) == "string" and text or "Go! " .. screen:name(mon) .. "!"
   end
   return true
 end
@@ -484,6 +492,34 @@ end
 
 -- ------------------------------------------------------------ install
 
+-- The nurse's bow (lib/common.lua K.bowFrame): she keeps facing the player and
+-- NPC:draw is handed the bow's frame, through the one frame number it already
+-- asks the person for.
+G.BOW_PAUSE = 20 -- a script pause counts double: 40 frames
+
+function G.startBow(s)
+  local npc = s and s.npc
+  if s.bow or type(npc) ~= "table" then return end
+  local bow = { npc = npc }
+  local frame = K.bowFrame(npc.sprite)
+  if frame then
+    npc.bounceFrame = function() return frame end
+  else
+    bow.offset = npc.spriteYOffset or false
+    npc.spriteYOffset = (npc.spriteYOffset or 0) + K.BOW_DIP
+  end
+  npc.facing = "down"
+  s.bow = bow
+end
+
+function G.endBow(s)
+  local bow = s and s.bow
+  if not bow then return end
+  s.bow = nil
+  bow.npc.bounceFrame = nil -- the class's own method again
+  if bow.offset ~= nil then bow.npc.spriteYOffset = bow.offset or nil end
+end
+
 function G.install(mod)
   local TextBox = require("src.render.TextBox")
   local Game2 = require("src.core.Game2")
@@ -526,6 +562,38 @@ function G.install(mod)
     return orig(self, itemId, ...)
   end)
 
+  -- FORGET HMS.  In battle the check is a method; everywhere else (TMs, the
+  -- Move Tutor, RARE CANDY, evolution, RELEARN) it is in Game2:learnMoveOn,
+  -- behind the forget list's onChoose (lib/common.lua K.forgetAs).
+  if type(BattleState.isHMMove) == "function" then
+    C.patch(BattleState, "isHMMove", function(orig, ...)
+      if C.on("forget_hms") then return false end
+      return orig(...)
+    end)
+  end
+  local okList, ForgetList = C.check("require.forget_list", require, "src.ui.gen2.MoveDeleter")
+  if okList and type(ForgetList) == "table" then
+    C.patch(ForgetList, "new", function(orig, game, opts, ...)
+      -- "forget" is the learning flow; the Move Deleter himself opens the same
+      -- screen and never minded HMs
+      if type(opts) == "table" and opts.layout == "forget" and opts.mon
+          and type(opts.onChoose) == "function" then
+        local choose, mon = opts.onChoose, opts.mon
+        local mine = {}
+        for k, v in pairs(opts) do mine[k] = v end
+        mine.onChoose = function(slot, ...)
+          local move = mon.moves and mon.moves[slot]
+          if C.on("forget_hms") and move and K.HM_MOVES[move.id] then
+            return K.forgetAs(data(game), mon, slot, choose, slot, ...)
+          end
+          return choose(slot, ...)
+        end
+        opts = mine
+      end
+      return orig(game, opts, ...)
+    end)
+  end
+
   -- FAST POKECENTER.  The nurse is the cart's own PokecenterNurseScript, so
   -- the seam is script.command: the text the mode does not want is dropped
   -- and the HEAL/CANCEL question is answered for the player.
@@ -551,6 +619,24 @@ function G.install(mod)
     local s = nurse
     if not s then return next(ctx, name, args, cmd) end
     local vm = ctx and (ctx.vm or ctx.runner)
+    -- her bow: `turnobject LAST_TALKED, UP`, a pause, `turnobject ..., DOWN`.
+    -- UP is said nowhere else in her script (the machine is to her LEFT).
+    if name == "turnobject" then
+      local facing = cmd and tonumber(cmd.facing) or type(args) == "table" and tonumber(args[2]) or 0
+      if facing % 4 == 1 then
+        G.startBow(s)
+        return nil
+      end
+      G.endBow(s)
+      return next(ctx, name, args, cmd)
+    end
+    if name == "pause" and s.bow and type(cmd) == "table" then
+      -- there is no farewell line to read meanwhile: hold it long enough to see
+      local held = {}
+      for k, v in pairs(cmd) do held[k] = v end
+      held.frames = math.max(tonumber(cmd.frames or cmd.length) or 0, G.BOW_PAUSE)
+      return next(ctx, name, args, held)
+    end
     -- the question never reaches the player: answer HEAL
     if name == "yesorno" then
       if vm then vm.scriptVar = 1 end
@@ -580,19 +666,23 @@ function G.install(mod)
 
   local function endNurse(world)
     if not nurse then return end
+    G.endBow(nurse)
     nurse = nil
     G.turnPlayerAround(world or (V.game and V.game.world))
   end
   mod.events:on("script.ended", function()
     endNurse(nurse and nurse.world)
   end)
-  mod.events:on("map.entered", function() nurse = nil end)
+  mod.events:on("map.entered", function()
+    if nurse then G.endBow(nurse) end
+    nurse = nil
+  end)
 
   -- REMATCH and the nurse session both start from the talk
   mod.hooks:wrap("world.talk", function(next, world, npc)
     local fast = C.opt("fast_pokecenter")
     if (fast == "fast" or fast == "now") and isNurse(npc) then
-      nurse = { mode = fast, world = world, shown = false, closed = false }
+      nurse = { mode = fast, world = world, npc = npc, shown = false, closed = false }
       return next(world, npc)
     end
     local mode = C.opt("rematch")

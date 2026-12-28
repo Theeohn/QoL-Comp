@@ -655,6 +655,61 @@ end
 
 -- ------------------------------------------------------------ misc
 
+-- FAST POKECENTER: is this script a nurse's?
+--
+-- A GBA script is known by its address in the cart ("g3:0819fd5b"), not by a
+-- name, and every Pokemon Center has a script of its own.  (Up to 1.7.3 the
+-- key was searched for "nurse", which it never holds, so the option did
+-- nothing on any of the five games.)  What they all share is what they do: ask
+-- a YES / NO question AND run the ball machine (field effect 25 on every GBA
+-- game).  So the script is read, following its calls and jumps; the answer is
+-- kept per script.  The wake-up after a blackout uses the machine too, but
+-- asks nothing, and is left alone.
+local HEAL_MACHINE = 25
+local STD_YESNO = 5
+local FOLLOW = { call = true, ["goto"] = true, call_if = true, goto_if = true }
+local MAX_LISTS = 48 -- a nurse's whole script is about twenty
+
+local nurseMemo = setmetatable({}, { __mode = "k" })
+
+function G.isNurseScript(vm, key)
+  local scripts = type(vm) == "table" and vm.scripts
+  if type(scripts) ~= "table" or key == nil or type(scripts[key]) ~= "table" then return false end
+  local memo = nurseMemo[scripts[key]]
+  if memo ~= nil then return memo end
+  local Opcodes = req("src.core.game3.scripting.opcodes")
+  local function listKey(target)
+    if type(target) == "table" then target = target.listKey end
+    if type(target) == "number" and Opcodes and Opcodes.key then target = Opcodes.key(target) end
+    return target
+  end
+  local queue, seen, at = { key }, { [key] = true }, 1
+  local machine, question = false, false
+  while queue[at] and at <= MAX_LISTS and not (machine and question) do
+    for _, row in ipairs(scripts[queue[at]]) do
+      local op = row.op
+      if FOLLOW[op] then
+        local conditional = op == "call_if" or op == "goto_if"
+        local to = listKey(row.target or row[conditional and 2 or 1])
+        if to ~= nil and not seen[to] and type(scripts[to]) == "table" then
+          seen[to] = true
+          queue[#queue + 1] = to
+        end
+      elseif op == "dofieldeffect" then
+        if tonumber(row[1]) == HEAL_MACHINE then machine = true end
+      elseif op == "yesnobox" or op == "multichoice" or op == "multichoicedefault" then
+        question = true
+      elseif op == "callstd" or op == "gotostd" then
+        if tonumber(row.std or row[1]) == STD_YESNO then question = true end
+      end
+    end
+    at = at + 1
+  end
+  local is = machine and question
+  nurseMemo[scripts[key]] = is
+  return is
+end
+
 -- After a heal that skipped its text, face the player away from the nurse.
 local OPPOSITE = { up = "down", down = "up", left = "right", right = "left" }
 
@@ -985,20 +1040,72 @@ function G.install(mod)
   -- LOW HP BEEP lives in lib/common.lua (the siren's live source is turned
   -- down there on every generation).
 
-  -- KEEP TMS: useTm reads ItemsData.isHm once, up front, to decide whether
-  -- the machine is spent; for that one call a TM answers like an HM
+  -- KEEP TMS.  A TM is spent in two places: ItemUse.useTm, and -- the one
+  -- every bag and TM Case really goes through -- the party menu's own "use"
+  -- flow, which calls Bag.remove itself, straight away for a free move slot
+  -- and several screens later when a move has to be forgotten first.  (Up to
+  -- 1.7.3 only useTm was covered, so the toggle did nothing on any of the five
+  -- games.)  Both end at Bag.remove, so that is where the TM is kept: only
+  -- while it is being taught, so selling, tossing, storing and giving one to
+  -- hold still take it out of the bag.
   local ItemUse = req("src.core.game3.item_use")
   local ItemsData = req("src.core.game3.items_data")
-  if ItemUse and ItemsData then
+  local BagM = req("src.core.game3.bag")
+  local TeachMenu = req("src.ui.game3.party_menu")
+  if ItemUse and ItemsData and BagM then
+    local usingTm = 0
     C.patch(ItemUse, "useTm", function(orig, ...)
-      if not C.on("keep_tms") then return orig(...) end
-      local realIsHm = ItemsData.isHm
-      ItemsData.isHm = function() return true end
-      local res = { pcall(orig, ...) }
-      ItemsData.isHm = realIsHm
-      if not res[1] then error(res[2], 0) end
-      return unpack(res, 2)
+      usingTm = usingTm + 1
+      local function done(ok, ...)
+        usingTm = usingTm - 1
+        if not ok then error((...), 0) end
+        return ...
+      end
+      return done(pcall(orig, ...))
     end)
+    -- the TM the open party menu is teaching: set by the "use" menu, never by
+    -- the "give" one
+    local taught, taughtBag = nil, nil
+    if TeachMenu then
+      C.patch(TeachMenu, "show", function(orig, ...)
+        local function note()
+          taught, taughtBag = nil, nil
+          if TeachMenu.mode == "use" and TeachMenu._item ~= nil then
+            taught, taughtBag = ItemsData.toNumericId(TeachMenu._item), TeachMenu._bag
+          end
+        end
+        return C.after(note, nil, nil, orig(...))
+      end)
+    end
+    local function teaching(bag, num)
+      if usingTm > 0 then return true end
+      return taught == num and TeachMenu ~= nil and TeachMenu.open == true
+        and (taughtBag == nil or bag == nil or taughtBag == bag)
+    end
+    C.patch(BagM, "remove", function(orig, bag, id, qty, ...)
+      if C.on("keep_tms") and (tonumber(qty) or 1) == 1 then
+        local num = ItemsData.toNumericId(id)
+        if num and ItemsData.isTm(num) and not ItemsData.isHm(num) and teaching(bag, num) then
+          return true
+        end
+      end
+      return orig(bag, id, qty, ...)
+    end)
+  else
+    C.warnOnce("keep_tms.gen3", "the item modules were not found")
+  end
+
+  -- FORGET HMS: every "forget a move?" path -- battle, TMs, tutors, RARE CANDY,
+  -- the Move Relearner, and all three summary screens -- asks this one
+  -- function whether the move is an HM's
+  local Mons = req("src.core.game3.pokemon")
+  if Mons and type(Mons.isHmMove) == "function" then
+    C.patch(Mons, "isHmMove", function(orig, ...)
+      if C.on("forget_hms") then return false end
+      return orig(...)
+    end)
+  else
+    C.warnOnce("forget_hms.gen3", "the HM move check was not found")
   end
 
   -- BIGGER BAG: every pocket stacks to 999 (the cart's quantity field holds
@@ -1011,24 +1118,26 @@ function G.install(mod)
   end
 
   -- FAST POKECENTER.  The nurse is the cart's own script, so the seam is
-  -- script.command.  A session opens when a script whose key names the
-  -- nurse starts, and closes when that script ends.
+  -- script.command.  A session opens when a nurse's script starts
+  -- (G.isNurseScript), and closes when that script ends.
   --
   --   FAST  the first message is shown, then the box closes and the heal
-  --         runs; the HEAL/CANCEL question is answered for the player
+  --         runs; the question is answered YES for the player
   --   NOW   no text at all
   --
-  -- Afterwards the player turns around, so the next step does not walk
-  -- straight back into the counter.
+  -- Everything that is not text runs untouched: the ball machine, the heal and
+  -- her bow (an applymovement of its own on the GBA games).  Afterwards the
+  -- player turns around, so the next step does not walk straight back into the
+  -- counter.
   local nurse = nil
   local Flags = req("src.core.game3.scripting.flags")
   local CtxM = req("src.core.game3.scripting.ctx")
   local VAR_RESULT = (CtxM and CtxM.VAR_RESULT) or 0x800D
   local WAITS = { waitmessage = true, waitbuttonpress = true }
 
-  local function answerYes(vm)
+  local function answer(vm, value)
     if Flags and vm and vm.store then
-      C.try("nickskip.result", Flags.setVar, vm.store, vm.ctx, VAR_RESULT, 1)
+      C.try("fast_pokecenter.answer", Flags.setVar, vm.store, vm.ctx, VAR_RESULT, value)
     end
   end
 
@@ -1036,25 +1145,33 @@ function G.install(mod)
     local mode = C.opt("fast_pokecenter")
     nurse = nil
     if mode ~= "fast" and mode ~= "now" then return end
-    local key = tostring(ev and ev.key or ""):lower()
-    if key:find("nurse", 1, true) or key:find("pokecenter", 1, true) then
-      nurse = { mode = mode, shown = false, closed = false }
+    local ctx = ev and ev.ctx
+    local vm = ctx and (ctx.vm or ctx.runner)
+    if G.isNurseScript(vm, ev and ev.key) then
+      nurse = { mode = mode, shown = false, closed = false, healed = false }
     end
   end)
 
   mod.events:on("script.ended", function()
     if not nurse then return end
+    local healed = nurse.healed
     nurse = nil
-    G.turnPlayerAround()
+    -- not when nothing happened (FireRed's quest log replay ends here at once)
+    if healed then G.turnPlayerAround() end
   end)
 
   mod.hooks:wrap("script.command", function(next, ctx, op, row)
     local s = nurse
     if not s then return next(ctx, op, row) end
     local vm = ctx and (ctx.vm or ctx.runner)
-    -- the question never reaches the player
+    -- the question never reaches the player: YES is 1 from a yes/no box, and
+    -- row 0 of FireRed and LeafGreen's YES / NO list
     if op == "yesnobox" then
-      answerYes(vm)
+      answer(vm, 1)
+      return false
+    end
+    if op == "multichoice" or op == "multichoicedefault" then
+      answer(vm, 0)
       return false
     end
     if op == "message" then
@@ -1064,18 +1181,19 @@ function G.install(mod)
       end
       if not s.closed then
         s.closed = true
-        next(ctx, "closemessage", { op = "closemessage" })
+        if s.shown then next(ctx, "closemessage", { op = "closemessage" }) end
       end
       return false
     end
     if WAITS[op] then
-      -- the one message FAST shows still waits for its button
+      -- the one message FAST shows is waited for until it has printed
       if s.mode == "fast" and s.shown and not s.waited then
         s.waited = true
         return next(ctx, op, row)
       end
       return false
     end
+    if op == "dofieldeffect" then s.healed = true end
     return next(ctx, op, row)
   end)
 
@@ -1245,49 +1363,45 @@ function G.install(mod)
     end)
   end
 
-  -- SHOP BAG COUNT: the cart shows IN BAG only once a quantity is being
-  -- picked; this shows the same box while the cursor browses the list
+  -- IN BAG, Ruby and Sapphire only.
+  --
+  -- Emerald, FireRed and LeafGreen show how many of an item you own while you
+  -- choose how many to buy.  Ruby and Sapphire never got that box, so it is
+  -- given to them: the same moment, the same words, their own frame and font.
+  -- Their quantity and price box stands where Emerald's IN BAG does (tiles 1-12,
+  -- rows 11-12), so this one goes just above it.  They have no such line in
+  -- their text either, so the words are the mod's.  The other three games are
+  -- left exactly as they are.
+  --
+  -- (Up to 1.7.3 every GBA game had a count while browsing the list instead.)
   local ShopMenu = req("src.ui.game3.shop_menu")
   if ShopMenu and ShopMenu.draw then
-    -- the option tables Window.printPx and the font measure are handed,
-    -- made once: this draws every frame the buy list is up
-    local IN_BAG_VARS = { stringVars = { "\1" } }
-    local SMALL = { small = true }
-    -- the cart's "IN BAG:" label and its tail, looked up once per session
-    -- (game.ready drops it, so a language change is picked up)
-    local inBagLabel, inBagTail = nil, nil
-    mod.events:on("game.ready", function() inBagLabel, inBagTail = nil, nil end)
-    local function drawBagCount()
-      local items = ShopMenu._items or {}
-      local entry = items[ShopMenu.cursor or 0]
-      if entry == nil then return end
-      local id = type(entry) == "table" and (entry.id or entry.item or entry[1]) or entry
+    local IN_BAG = { left = 1, top = 7, width = 12, height = 2 }
+    local function drawInBag()
       local Window = req("src.ui.game3.window")
-      local Bag = req("src.core.game3.bag")
       local Font3 = req("src.ui.game3.frlg_font")
+      local Bag = req("src.core.game3.bag")
       local s = ShopMenu._session or session()
-      local n = 0
-      if s and bagOf(s) then n = tonumber(Bag.get(bagOf(s), id)) or 0 end
-      local label, tail = inBagLabel, inBagTail
-      if not label then
-        local RomText = req("src.core.game3.rom_text")
-        local inBag = RomText.plain("gText_InBagVar1", IN_BAG_VARS)
-        label, tail = inBag:match("^(.-)%s*\1(.*)$")
-        -- only a real answer is kept; until the cart's text is there the
-        -- fallback is drawn and the lookup is tried again next frame
-        if label then inBagLabel, inBagTail = label, tail end
-      end
-      Window.stdFrame(Window.template(1, 11, 13, 2))
-      Window.printPx(label or "IN BAG:", 12, 89)
-      local countStr = tostring(n) .. (tail or "")
-      local cw = (Font3.measure and Font3.measure(countStr, SMALL)) or (6 * #countStr)
-      Window.printPx(countStr, math.max(64, 106 - cw), 89, SMALL)
+      local bag = bagOf(s)
+      if not (Window and Font3 and Bag and bag and ShopMenu._itemId) then return end
+      local count = tostring(tonumber(Bag.get(bag, ShopMenu._itemId)) or 0)
+      local x, y = IN_BAG.left * 8, IN_BAG.top * 8
+      Window.stdFrame(Window.template(IN_BAG.left, IN_BAG.top, IN_BAG.width, IN_BAG.height))
+      Window.printPx("IN BAG:", x, y)
+      -- the number sits against the right edge, as the price below it does
+      local w = Font3.measure and Font3.measure(count) or 6 * #count
+      Window.printPx(count, x + IN_BAG.width * 8 - w, y)
     end
-    local function bagCount()
-      if ShopMenu.mode == "buy" then C.draw("shop_count.gen3", drawBagCount) end
+    local function inBag()
+      -- _nativeShopPolicy is the Ruby / Sapphire shop's own skin; decorations
+      -- are never bought by the number, so they never reach "qty"
+      if ShopMenu.open and ShopMenu._rse and ShopMenu._nativeShopPolicy
+          and ShopMenu.state == "qty" then
+        C.draw("in_bag.rs", drawInBag)
+      end
     end
     C.patch(ShopMenu, "draw", function(orig, ...)
-      return C.after(bagCount, nil, nil, orig(...))
+      return C.after(inBag, nil, nil, orig(...))
     end)
   end
 end

@@ -11,6 +11,10 @@
 --   RELEARN MOVES    ui.party.submenu
 --   CHOOSE PKMN      policy only; each arm owns its intro seam
 --   REMATCH          trainer.party (the TRAINING level scaling)
+--   FORGET HMS       K.forgetAs: the engine's own "forget a move?" flow with
+--                    its HM check answered for one call (Gen 1 / Gen 2; Gen 3
+--                    has one function to ask, see lib/gen3.lua)
+--   FAST POKECENTER  K.bowFrame / K.bow: which drawing is the nurse's bow
 
 local V = ...
 local C = V.core
@@ -423,6 +427,70 @@ function K.enoughLeads(party, legal)
   end
   return n >= 2
 end
+
+-- ------------------------------------------------------------ FORGET HMS
+--
+-- Gen 1 and Gen 2 keep the list of HM moves in a local table right beside the
+-- "which move should be forgotten?" menu, so there is no function to answer
+-- differently.  Rather than copy the menu's learn-and-forget code, the chosen
+-- slot is dressed for the length of that ONE call: same move, same name, an id
+-- that is not on the HM list.  The engine then replaces it as it would any
+-- other move, with its own text, sound and events.  Everything is put back
+-- before anything else can look.
+
+K.HM_MOVES = { CUT = true, FLY = true, SURF = true, STRENGTH = true, FLASH = true,
+  WATERFALL = true, WHIRLPOOL = true }
+
+local STAND_IN = "QOL_COMP_FORGET"
+
+function K.forgetAs(data, mon, slot, fn, ...)
+  local moves = data and data.moves
+  local real = mon and mon.moves and mon.moves[slot]
+  local def = type(moves) == "table" and type(real) == "table" and moves[real.id]
+  if not def then return fn(...) end
+  local dressed = setmetatable({ id = STAND_IN }, { __index = real })
+  rawset(moves, STAND_IN, def)
+  mon.moves[slot] = dressed
+  local function done(ok, ...)
+    rawset(moves, STAND_IN, nil)
+    if mon.moves[slot] == dressed then mon.moves[slot] = real end
+    if not ok then error((...), 0) end
+    return ...
+  end
+  return done(pcall(fn, ...))
+end
+
+-- ------------------------------------------------------------ THE NURSE'S BOW
+--
+-- The Game Boy games have no "bow" pose: they borrow a slot of the nurse's own
+-- sheet.  On the Red/Blue and Gold/Silver/Crystal sheets that is the slot any
+-- other person's BACK is in (frame 1), and Gold and Crystal's script bows her
+-- by telling her to face UP.  Yellow's sheet does have her back there, and
+-- keeps the bow in a fourth frame.  So a nurse drawn from any other sheet, or
+-- by a mod that turns people by the way they face, spun round instead of
+-- bowing.  With FAST POKECENTER she keeps facing the player and the bow is
+-- drawn by its frame.
+
+-- the sheet's bow frame, or nil when it has none
+function K.bowFrame(sprite)
+  local def = type(sprite) == "table" and sprite.def
+  if type(def) ~= "table" then return nil end
+  local count = tonumber(sprite.frameCount or def.frames) or 1
+  if count == 4 then return 3 end
+  if count ~= 3 or type(def.image) ~= "string" then return nil end
+  -- three frames are front / bow / side only on the cart's own sheet; another
+  -- mod's picture under the same name has her back in the middle
+  local Assets = C.engine("src.render.Assets")
+  if Assets and Assets.resolve then
+    local ok, path = C.check("nurse.sheet", Assets.resolve, def.image)
+    if not ok or path ~= def.image then return nil end
+    if Assets.isComposed and Assets.isComposed(def.image) then return nil end
+  end
+  return 1
+end
+
+-- a sheet with no bow: she dips this many pixels instead
+K.BOW_DIP = 2
 
 -- ------------------------------------------------------------ REMATCH (TRAINING)
 
