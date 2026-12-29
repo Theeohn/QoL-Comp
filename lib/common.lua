@@ -283,6 +283,13 @@ local function fieldMovesOn()
   return C.on("field_moves") and not K.freeRoamFieldMoves()
 end
 
+-- who may use `moveId` on what the player faces, for a game that asks its
+-- scripts rather than fieldmove.eligibility; nil with FIELD MOVES off
+function K.fieldMoveUser(A, game, party, moveId)
+  if not fieldMovesOn() then return nil end
+  return K.eligibleMon(A, game or V.game, party, moveId)
+end
+
 -- the whole submenu rewrite, after the rest of the chain has run
 function K.submenu(A, game, list, mon, ctx)
   if type(list) ~= "table" then return list end
@@ -458,6 +465,29 @@ function K.forgetAs(data, mon, slot, fn, ...)
     return ...
   end
   return done(pcall(fn, ...))
+end
+
+-- With WoobOS on a Game Boy game the question is asked on WoobOS's own list,
+-- which refuses HM moves by a check of its own (its box model's isHm; on the
+-- GBA games that check asks the game, which FORGET HMS already answers).  It
+-- is answered here while the toggle is on.  WoobOS hands that model out with
+-- its exports; should it stop, its list simply keeps HM moves locked.
+function K.forgetHmsInWoobOS(mod)
+  local function hook()
+    if type(mod.find) ~= "function" then return end
+    local ok, found = C.check("find.woob_os", mod.find, "woob_os")
+    local ex = ok and type(found) == "table" and found.exports
+    local parts = type(ex) == "table" and ex._test
+    local bx = type(parts) == "table" and parts.bx
+    if type(bx) ~= "table" or type(bx.isHm) ~= "function" then return end
+    C.patch(bx, "isHm", function(orig, ...)
+      if C.on("forget_hms") then return false end
+      return orig(...)
+    end)
+  end
+  -- (whichever of the two loads first)
+  mod.events:on("mods.loaded", function() C.try("forget_hms.woob_os", hook) end)
+  mod.events:on("game.ready", function() C.try("forget_hms.woob_os", hook) end)
 end
 
 -- ------------------------------------------------------------ THE NURSE'S BOW

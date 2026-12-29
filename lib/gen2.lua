@@ -72,13 +72,19 @@ function A.canLearnMachine(game, mon, id)
   return false
 end
 
-local machineFor = nil
+-- (kept per item table, and only once something was found: a look before the
+-- game's items are in cannot switch FIELD MOVES off for the whole session)
+local machineFor, machineItems = nil, nil
 local function machineItem(game, moveId)
-  if not machineFor then
-    machineFor = {}
-    for itemId, def in pairs(data(game).items or {}) do
-      if type(def) == "table" and def.teaches then machineFor[def.teaches] = itemId end
+  local items = data(game).items
+  if type(items) ~= "table" then return nil end
+  if not machineFor or machineItems ~= items then
+    local found = {}
+    for itemId, def in pairs(items) do
+      if type(def) == "table" and def.teaches then found[def.teaches] = itemId end
     end
+    if next(found) == nil then return nil end
+    machineFor, machineItems = found, items
   end
   return machineFor[moveId]
 end
@@ -571,28 +577,40 @@ function G.install(mod)
       return orig(...)
     end)
   end
+  local function forgetOpts(game, opts)
+    -- "forget" is the learning flow; the Move Deleter himself opens the same
+    -- screen and never minded HMs
+    if not (type(opts) == "table" and opts.layout == "forget" and opts.mon
+        and type(opts.onChoose) == "function") or opts.qolCompForget then return opts end
+    local choose, mon = opts.onChoose, opts.mon
+    local mine = {}
+    for k, v in pairs(opts) do mine[k] = v end
+    mine.qolCompForget = true
+    mine.onChoose = function(slot, ...)
+      local move = mon.moves and mon.moves[slot]
+      if C.on("forget_hms") and move and K.HM_MOVES[move.id] then
+        return K.forgetAs(data(game), mon, slot, choose, slot, ...)
+      end
+      return choose(slot, ...)
+    end
+    return mine
+  end
   local okList, ForgetList = C.check("require.forget_list", require, "src.ui.gen2.MoveDeleter")
   if okList and type(ForgetList) == "table" then
     C.patch(ForgetList, "new", function(orig, game, opts, ...)
-      -- "forget" is the learning flow; the Move Deleter himself opens the same
-      -- screen and never minded HMs
-      if type(opts) == "table" and opts.layout == "forget" and opts.mon
-          and type(opts.onChoose) == "function" then
-        local choose, mon = opts.onChoose, opts.mon
-        local mine = {}
-        for k, v in pairs(opts) do mine[k] = v end
-        mine.onChoose = function(slot, ...)
-          local move = mon.moves and mon.moves[slot]
-          if C.on("forget_hms") and move and K.HM_MOVES[move.id] then
-            return K.forgetAs(data(game), mon, slot, choose, slot, ...)
-          end
-          return choose(slot, ...)
-        end
-        opts = mine
-      end
-      return orig(game, opts, ...)
+      return orig(game, forgetOpts(game, opts), ...)
     end)
   end
+  -- ...and where the screen is asked for by name, since another mod may put
+  -- a list of its own there and never build the game's (WoobOS does)
+  local okScreens, Screens = C.check("require.screens", require, "src.ui.Screens")
+  if okScreens and type(Screens) == "table" then
+    C.patch(Screens, "push", function(orig, game, id, opts, ...)
+      if id == "Gen2MoveDeleter" then opts = forgetOpts(game, opts) end
+      return orig(game, id, opts, ...)
+    end)
+  end
+  K.forgetHmsInWoobOS(mod)
 
   -- FAST POKECENTER.  The nurse is the cart's own PokecenterNurseScript, so
   -- the seam is script.command: the text the mode does not want is dropped

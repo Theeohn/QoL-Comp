@@ -177,7 +177,11 @@ G._resetTmCache = resetTmCache
 function A.canLearnMachine(_, mon, name)
   local P = Pokemon()
   local item, index = machineItem(name)
-  return P ~= nil and item ~= nil and P.canLearnTmIndex(speciesOf(mon), index) == true
+  if not (P and item) then return false end
+  -- the check the game's own TM use makes, so a mod that adds species or
+  -- changes who learns what is followed here too
+  if type(P.canLearnTmItem) == "function" then return P.canLearnTmItem(speciesOf(mon), item) == true end
+  return P.canLearnTmIndex(speciesOf(mon), index) == true
 end
 
 function A.holdsMachineFor(_, name)
@@ -294,6 +298,7 @@ function A.fieldMoveUsableHere(_, mon, name)
     session = s,
     facingObject = Objects and Objects.at and Objects.at(fx, fy) or nil,
     isFacingWater = Collision.isWater and Collision.isWater(fx, fy),
+    isFastCurrent = type(FM.isFastWater) == "function" and FM.isFastWater(facingBeh) or nil,
     isFacingWaterfall = FM.isWaterfallBehavior(facingBeh),
     facing = P.facing,
     isSurfing = P.surfing == true,
@@ -395,12 +400,14 @@ function A.rename(game, mon, opts)
 end
 
 -- RELEARN: the cart's own Move Relearner, exactly the screen the
--- relearner NPC opens (natives_moveteach.lua TeachMoveRelearnerMove):
--- Ruby, Sapphire and Emerald use the RSE module (Ruby/Sapphire then draw it
--- with their own Move Tutor skin), FireRed and LeafGreen the FRLG one.
+-- relearner NPC opens: Emerald the RSE module (natives_moveteach.lua
+-- TeachMoveRelearnerMove), Ruby and Sapphire their own Move Tutor
+-- (natives_rs_move_relearner.lua DisplayMoveTutorMenu), which gives the RSE
+-- module those carts' words, layout and learning flow, FireRed and LeafGreen
+-- the FRLG one.
 --
--- (v0.1.1 opened the FireRed screen on Emerald and the Ruby/Sapphire skin
--- module directly, which is not a screen of its own.)
+-- (Up to 1.7.4 Ruby and Sapphire opened the RSE module without their Move
+-- Tutor, so it looked for Emerald's text, found none, and never opened.)
 local function relearnerModule()
   local s = session()
   local Profile = req("src.core.game3.profile")
@@ -411,6 +418,11 @@ local function relearnerModule()
   end
   if family == nil then family = isRse() and "rse" or "frlg" end
   if family == "rse" then
+    local id = versionId()
+    if id == "ruby" or id == "sapphire" then
+      local tutor = req("src.ui.game3.rs.move_relearner")
+      if tutor and type(tutor.show) == "function" then return tutor end
+    end
     return req("src.ui.game3.rse.move_relearner")
   end
   return req("src.ui.game3.move_relearner")
@@ -914,8 +926,21 @@ function G.installFullScreenMenus(mod)
     local menuW, menuH = math.min(240, cw), math.min(160, ch)
     local scale = G.fullScreenScale(ww, wh, menuW, menuH)
     local dw, dh = menuW * scale, menuH * scale
-    -- one quad per canvas size, not a new one every frame
-    if not (fsQuad and fsKey[1] == menuW and fsKey[2] == menuH and fsKey[3] == cw
+    -- whole-pixel origin: a half-pixel offset under nearest filtering
+    -- makes some source columns one screen pixel wider than the rest
+    local bx, by = math.floor((ww - dw) / 2), math.floor((wh - dh) / 2)
+    -- The frame goes to the window through Renderer:blitCanvas, the way the
+    -- engine's own composite does it, never by drawing the canvas itself.
+    -- Mods that draw at window resolution (WoobleView) keep part of the frame
+    -- in layers of their own and put them back at that call.  Up to 1.7.4 the
+    -- canvas was drawn directly, so with such a mod everything a menu drew
+    -- after a Pokemon's picture was missing: Emerald's "which move should be
+    -- forgotten?" screen showed its frame and nothing else.
+    local host = type(ctx.renderer) == "table" and ctx.renderer or renderer
+    local blits = type(host) == "table" and type(host.blitCanvas) == "function"
+    -- one quad per canvas size, not a new one every frame (only without
+    -- blitCanvas: its clip box does the same job)
+    if not blits and not (fsQuad and fsKey[1] == menuW and fsKey[2] == menuH and fsKey[3] == cw
         and fsKey[4] == ch) then
       if fsQuad then C.try("full_screen_menus.release", fsQuad.release, fsQuad) end
       fsQuad = g.newQuad(0, 0, menuW, menuH, cw, ch)
@@ -929,11 +954,14 @@ function G.installFullScreenMenus(mod)
     g.setShader()
     g.setColor(1, 1, 1, 1)
     g.clear(0, 0, 0, 1)
-    -- whole-pixel origin: a half-pixel offset under nearest filtering
-    -- makes some source columns one screen pixel wider than the rest
     -- protected, so a failed draw cannot leave the graphics stack pushed
-    local ok, err = pcall(g.draw, canvas, fsQuad, math.floor((ww - dw) / 2),
-      math.floor((wh - dh) / 2), 0, scale, scale)
+    local ok, err
+    if blits then
+      ok, err = pcall(host.blitCanvas, host, canvas, scale, scale, ctx.zones, scale, scale,
+        bx, by, bx, by, dw, dh, tonumber(ctx.dpiX) or 1, tonumber(ctx.dpiY) or 1)
+    else
+      ok, err = pcall(g.draw, canvas, fsQuad, bx, by, 0, scale, scale)
+    end
     g.pop()
     if not ok then
       C.warnOnce("full_screen_menus.draw", err)
@@ -1040,14 +1068,16 @@ function G.install(mod)
   -- LOW HP BEEP lives in lib/common.lua (the siren's live source is turned
   -- down there on every generation).
 
-  -- KEEP TMS.  A TM is spent in two places: ItemUse.useTm, and -- the one
-  -- every bag and TM Case really goes through -- the party menu's own "use"
-  -- flow, which calls Bag.remove itself, straight away for a free move slot
-  -- and several screens later when a move has to be forgotten first.  (Up to
-  -- 1.7.3 only useTm was covered, so the toggle did nothing on any of the five
-  -- games.)  Both end at Bag.remove, so that is where the TM is kept: only
-  -- while it is being taught, so selling, tossing, storing and giving one to
-  -- hold still take it out of the bag.
+  -- KEEP TMS.  Every way of teaching a TM ends at Bag.remove, so that is
+  -- where the TM is kept, and only when the removal belongs to teaching:
+  -- selling, tossing, storing and giving one to hold still take it out.
+  --
+  -- What marks teaching is the move being learned, not the screen that asked.
+  -- The game's party menu, ItemUse.useTm and other mods' own menus (WoobOS
+  -- opens its Pokemon menu in place of the game's) all teach through
+  -- Pokemon.teachMove for a free slot and LearnMove for a full set, then
+  -- spend the TM before that call or its onDone returns.  (1.7.4 looked for
+  -- the game's own party menu being open, so with WoobOS the TM was spent.)
   local ItemUse = req("src.core.game3.item_use")
   local ItemsData = req("src.core.game3.items_data")
   local BagM = req("src.core.game3.bag")
@@ -1077,8 +1107,51 @@ function G.install(mod)
         return C.after(note, nil, nil, orig(...))
       end)
     end
+    local Learn = req("src.core.game3.battle.learn_move")
+    local PK = req("src.core.game3.pokemon")
+    -- the move just taught into a free slot (its TM is spent in the same
+    -- frame), and the move whose LearnMove is answering right now
+    local taughtMove, taughtFrame, learnedMove = nil, nil, nil
+    if PK and type(PK.teachMove) == "function" then
+      C.patch(PK, "teachMove", function(orig, mon, moveId, ...)
+        local function note(ok, ...)
+          if ok then taughtMove, taughtFrame = tonumber(moveId), V.frame or 0 end
+          return ok, ...
+        end
+        return note(orig(mon, moveId, ...))
+      end)
+    end
+    if Learn and type(Learn.begin) == "function" then
+      C.patch(Learn, "begin", function(orig, opts, ...)
+        if type(opts) ~= "table" or type(opts.onDone) ~= "function" then return orig(opts, ...) end
+        local done, move = opts.onDone, tonumber(opts.moveId)
+        local mine = {}
+        for k, v in pairs(opts) do mine[k] = v end
+        mine.onDone = function(learned, ...)
+          local before = learnedMove
+          learnedMove = learned and move or nil
+          local function finish(ok, ...)
+            learnedMove = before
+            if not ok then error((...), 0) end
+            return ...
+          end
+          return finish(pcall(done, learned, ...))
+        end
+        return orig(mine, ...)
+      end)
+    end
+    local function justLearned(num)
+      local move = PK and type(PK.moveFromTmItem) == "function" and tonumber(PK.moveFromTmItem(num))
+      if not move then return false end
+      if learnedMove == move then return true end
+      if taughtMove == move and taughtFrame == (V.frame or 0) then
+        taughtMove = nil
+        return true
+      end
+      return false
+    end
     local function teaching(bag, num)
-      if usingTm > 0 then return true end
+      if usingTm > 0 or justLearned(num) then return true end
       return taught == num and TeachMenu ~= nil and TeachMenu.open == true
         and (taughtBag == nil or bag == nil or taughtBag == bag)
     end
@@ -1093,6 +1166,38 @@ function G.install(mod)
     end)
   else
     C.warnOnce("keep_tms.gen3", "the item modules were not found")
+  end
+
+  -- FIELD MOVES on what the player faces.  Trees, rocks, boulders, water,
+  -- waterfalls, dive spots and secret bases run the cart's own scripts, which
+  -- ask `checkpartymove` who knows the move -- a command the engine answers
+  -- without asking mods.  So when nobody knows it, the Pokemon FIELD MOVES
+  -- allows is the answer (the result the cart gives: its party slot, and its
+  -- species in 0x8004).  The scripts check the badge themselves.
+  local Ops = req("src.core.game3.scripting.ops_a")
+  local Flags = req("src.core.game3.scripting.flags")
+  if Ops and type(Ops.dispatch) == "function" and Flags and Flags.getVar and Flags.setVar then
+    local VAR_RESULT, VAR_SPECIES, NOBODY = 0x800D, 0x8004, 6
+    local function answer(vm, row)
+      local ctx, st = vm.ctx, vm.store
+      if tonumber(Flags.getVar(st, ctx, VAR_RESULT)) ~= NOBODY then return end
+      local party = A.party()
+      local mon = K.fieldMoveUser(A, nil, party, A.normalizeMove(tonumber(row[1]) or 0))
+      if not mon then return end
+      for i, m in ipairs(party) do
+        if m == mon then
+          Flags.setVar(st, ctx, VAR_RESULT, i - 1)
+          Flags.setVar(st, ctx, VAR_SPECIES, speciesOf(mon) or 0)
+          return
+        end
+      end
+    end
+    C.patch(Ops, "dispatch", function(orig, vm, row, ...)
+      if type(row) ~= "table" or row.op ~= "checkpartymove" then return orig(vm, row, ...) end
+      return C.after(function() C.try("field_moves.script", answer, vm, row) end, nil, nil, orig(vm, row, ...))
+    end)
+  else
+    C.warnOnce("field_moves.gen3_script", "the script commands were not found")
   end
 
   -- FORGET HMS: every "forget a move?" path -- battle, TMs, tutors, RARE CANDY,

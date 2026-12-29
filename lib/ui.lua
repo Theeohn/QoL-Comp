@@ -101,7 +101,9 @@ local function open12(game, spec)
   local self = setmetatable({ game = game, spec = spec, index = 1, scroll = 0,
     open = true, isOpaque = true, qolCompScreen = true, isMenu = true }, Screen)
   self:refresh()
-  local ROWS = 7
+  -- the box's bottom border is tile row 17, so the hint takes row 16 and the
+  -- list ends above it
+  local ROWS = spec.hint and 6 or 7
   function self.close(s)
     if not s.open then return end
     s.open = false
@@ -133,7 +135,7 @@ local function open12(game, spec)
         Font.drawCode(s.moving and Theme.cursorHollow or Theme.cursor, 8, y)
       end
     end
-    if spec.hint then Font.draw(spec.hint, 8, 136 - 4) end
+    if spec.hint then Font.draw(spec.hint, 8, 128) end
     if s.box then
       local box = s.box
       local h = #box.options * 2 + 1

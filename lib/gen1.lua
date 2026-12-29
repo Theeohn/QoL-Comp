@@ -69,15 +69,21 @@ function A.canLearnMachine(game, mon, id)
   return false
 end
 
-local machineFor = nil
+-- (kept per item table, and only once something was found: a look before the
+-- game's items are in cannot switch FIELD MOVES off for the whole session)
+local machineFor, machineItems = nil, nil
 local function machineItem(game, moveId)
-  if not machineFor then
-    machineFor = {}
-    for itemId, def in pairs(data(game).items or {}) do
+  local items = data(game).items
+  if type(items) ~= "table" then return nil end
+  if not machineFor or machineItems ~= items then
+    local found = {}
+    for itemId, def in pairs(items) do
       if type(def) == "table" and type(def.machine) == "table" and def.machine.move then
-        machineFor[def.machine.move] = itemId
+        found[def.machine.move] = itemId
       end
     end
+    if next(found) == nil then return nil end
+    machineFor, machineItems = found, items
   end
   return machineFor[moveId]
 end
@@ -617,6 +623,7 @@ function G.install(mod)
       return orig(self, ...)
     end)
   end
+  K.forgetHmsInWoobOS(mod)
 
   -- RUNNING SHOES: the leg cadence keeps pace with the shorter step
   local Player = require("src.world.Player")
