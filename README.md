@@ -19,10 +19,10 @@ straight back.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.4.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.5.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.4.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.5.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -125,12 +125,19 @@ WATERFALL / WHIRLPOOL facing one, DIVE on a dive spot, CUT facing a cuttable
 tree, HEADBUTT facing a Headbutt tree, ROCK SMASH facing a breakable rock,
 STRENGTH facing a boulder, FLASH in an unlit cave, FLY / TELEPORT outdoors, DIG
 in a cave, SWEET SCENT where wild Pokémon live, SECRET POWER facing a base
-spot, SOFTBOILED / MILK DRINK with HP to spare.
+spot, SOFTBOILED / MILK DRINK with HP to spare. So DIG isn't listed in a town
+even with TM28 in the bag; it is as soon as you're in a cave.
+
+Pressing A on a tree, rock, boulder, water or waterfall works too, by the same
+rules, on the Gen 2 and Gen 3 games. (Red, Blue and Yellow only ever use field
+moves from the party menu.)
 
 - You need the HM's badge, as normal.
 - No TM/HM in the bag, no row. A move no TM/HM teaches (TELEPORT, SOFTBOILED,
   MILK DRINK) works only for a Pokémon that knows it.
 - The menu still holds eight rows; extra moves don't appear.
+
+**Forget HMs.** Works on WoobOS's own "which move to forget" list too.
 
 **Rename.** Opens the naming screen with an empty keyboard, like the Name
 Rater. Confirming with nothing typed (or the same name) keeps the old name, and

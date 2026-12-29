@@ -3,6 +3,35 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.5] - 2026-12-29
+
+### Fixed
+- KEEP TMS on the five GBA games: with WoobOS installed the TM was still used
+  up. WoobOS teaches TMs from its own Pokemon menu, and 1.7.4 only kept the TM
+  while the game's own menu was open. It now goes by the move being taught, so
+  it works from any menu. Selling, tossing, storing or giving a TM to hold
+  still uses it up.
+- FIELD MOVES on the five GBA games: the cart's own scripts never asked it.
+  On Ruby, Sapphire and Emerald, pressing A on trees, rocks, boulders, water,
+  waterfalls, dive spots and secret base spots only worked with a Pokemon that
+  really knew the move. FireRed and LeafGreen scripts that check for a move are
+  covered as well.
+- FULL SCREEN MENUS hid part of a menu when another mod draws Pokemon at window
+  resolution (WoobleView). Everything drawn after the Pokemon's picture was
+  missing. On Emerald, RELEARN's "which move should be forgotten?" screen was
+  left with only its frame.
+- RELEARN did not open on Ruby and Sapphire. It now opens those games' own
+  Move Tutor screen.
+- FORGET HMS on Red, Blue, Yellow, Gold, Silver and Crystal: with WoobOS
+  installed, its own "which move to forget" list still refused HM moves. It
+  follows the toggle now.
+- FIELD MOVES on Red, Blue, Yellow, Gold, Silver and Crystal could stay off
+  for the whole session if the list of TMs was asked for before the game's
+  items had loaded.
+- Red, Blue, Yellow, Gold, Silver and Crystal: the button hint at the bottom of
+  QoL Comp's own lists (RELEARN, EDIT START MENU, the QOL COMP options page)
+  was cut through by the border.
+
 ## [1.7.4] - 2026-12-27
 
 ### Added
