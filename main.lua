@@ -112,6 +112,8 @@ V.SCHEMA = {
   { key = "gamble_odds", label = "GAMBLE ODDS", type = "choice", default = "normal",
     choices = { { "NORMAL", "normal" }, { "LUCKY", "lucky" } } },
   { key = "hidden_shine", label = "HIDDEN ITEM SHINE", type = "toggle", default = true },
+  -- ON is the normal game: a field move needs its Badge
+  { key = "hm_badges", label = "HM BADGES", type = "toggle", default = true },
   { key = "keep_tms", label = "KEEP TMS", type = "toggle", default = true },
   -- ON (BEEPS) is the normal game
   { key = "low_hp_beep", label = "LOW HP BEEP", type = "choice", default = "mute",
@@ -215,9 +217,12 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.7.6"
+mod.exports.version = "1.7.7"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
+-- HM BADGES: does this field move ("SURF", "FLY", ...) need its Badge right
+-- now?  false while the toggle is OFF.  Free Roam 2.0.0 and up asks this.
+mod.exports.hmBadges = function(move) return not V.common.badgeless(move) end
 mod.exports._internal = {
   core = C, decap = V.decap, common = V.common, startmenu = V.startmenu,
   ui = V.ui, scroll = V.scroll, arm = V.arm, optionsrow = V.optionsrow,

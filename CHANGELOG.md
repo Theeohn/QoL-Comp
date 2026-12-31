@@ -3,6 +3,24 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.7] - 2026-12-31
+
+### Added
+- HM BADGES (OFF / ON, on by default), on every game. ON is the normal game.
+  With it off, Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Whirlpool
+  and Dive work outside battle without their Badge: from the party menu, and by
+  pressing A on trees, rocks, boulders, water, waterfalls and dive spots. The
+  Pokemon still has to know the move, or have it through FIELD MOVES or Free
+  Roam. Badges keep everything else they do: obedience, stat boosts in battle,
+  and the guards who ask to see them.
+- For other mods: `exports.hmBadges(move)`, false while no Badge is needed. Free
+  Roam 2.0.0 and up follows it.
+
+### Fixed
+- Red, Blue and Yellow: with FIELD MOVES on, a Pokemon that knew Cut, Fly, Surf,
+  Strength or Flash could use it before you had its Badge. The Badge is asked
+  for again (unless HM BADGES is off).
+
 ## [1.7.6] - 2026-12-31
 
 ### Fixed

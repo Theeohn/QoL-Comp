@@ -19,10 +19,10 @@ straight back.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.6.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.7.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.6.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.7.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -66,6 +66,7 @@ you have already set.
 | `FULL SCREEN MENUS` | OFF / ON | ON | *Gen 3 only.* Full-screen menus (bag, party, summary, Pokédex, PC) are scaled up to the window's height. |
 | `GAMBLE ODDS` | NORMAL / LUCKY | NORMAL | LUCKY makes the Game Corner pay out about twice as often. |
 | `HIDDEN ITEM SHINE` | OFF / ON | ON | A small twinkle shows where a hidden item is. |
+| `HM BADGES` | OFF / ON | ON | ON is the normal game. OFF: HM moves work outside battle without their Badge. |
 | `KEEP TMS` | OFF / ON | ON | TMs aren't used up when you teach them. |
 | `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) | OFF (MUTED) silences the low-HP alarm. ON (BEEPS) is the normal game. |
 | `RELEARN MOVES` | OFF / ON | ON | Adds a RELEARN row to the party menu. |
@@ -132,10 +133,17 @@ Pressing A on a tree, rock, boulder, water or waterfall works too, by the same
 rules, on the Gen 2 and Gen 3 games. (Red, Blue and Yellow only ever use field
 moves from the party menu.)
 
-- You need the HM's badge, as normal.
+- You need the HM's badge, unless `HM BADGES` is off.
 - No TM/HM in the bag, no row. A move no TM/HM teaches (TELEPORT, SOFTBOILED,
   MILK DRINK) works only for a Pokémon that knows it.
 - The menu still holds eight rows; extra moves don't appear.
+
+**HM Badges.** ON is the normal game: Cut, Fly, Surf, Strength, Flash, Rock Smash,
+Waterfall, Whirlpool and Dive each need their Badge outside battle. OFF: none of
+them does, from the party menu or by pressing A on a tree, a rock, a boulder or
+water. The Pokémon still has to know the move, or have it through `FIELD MOVES`
+or Free Roam. Badges keep everything else they do: obedience, stat boosts, and
+the guards who ask to see them. Free Roam 2.0.0 and later follows this toggle in the air too.
 
 **Forget HMs.** Works on WoobOS's own "which move to forget" list too.
 
