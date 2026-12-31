@@ -7,7 +7,7 @@ return {
   tags = { "quality-of-life", "qol", "menus", "battle", "overworld", "compilation" },
   differences = {
     changed = {
-      "every toggle lives in this mod's MOD OPTIONS list (nothing is added to the START menu): EDIT START MENU on top, then the toggles A-Z (HM BADGES under FIELD MOVES, TOGGLE RUN under RUNNING SHOES), most of them on from the start (EXP SHARE, GAMBLE ODDS, L=A and TOGGLE RUN start at the normal game)",
+      "every toggle lives in this mod's MOD OPTIONS list (nothing is added to the START menu): EDIT START MENU on top, then the toggles A-Z (HM BADGES under FIELD MOVES, TOGGLE RUN under RUNNING SHOES), most of them on from the start (EXP SHARE, GAMBLE ODDS, L is A and TOGGLE RUN start at the normal game)",
       "a QOL COMP row in every game's own OPTIONS screen that opens QoL Comp's own toggles page (A or LEFT/RIGHT to change, B back to OPTIONS)",
       "SHOP BAG COUNT (Gen 1/2, always on): the buy list shows how many of the highlighted item you already carry, 0 when none",
       "IN BAG (Ruby/Sapphire, always on): the box Emerald shows while you choose how many to buy",
@@ -29,7 +29,7 @@ return {
       "HIDDEN ITEM SHINE: a small twinkle over hidden items",
       "FORGET HMS: HM moves can be forgotten like any other move, wherever the game asks which move to forget",
       "KEEP TMS: TMs are never used up",
-      "L=A (Gen 1/2 only): OFF / ON -- L (left bumper, Q, or a new L on the touch screen) also presses A, like the GBA games' own L=A",
+      "L is A (Gen 1/2 only): OFF / ON -- L (left bumper, Q, or a new L on the touch screen) also presses A, as the GBA games can do by themselves",
       "LOW HP BEEP: ON (BEEPS) / OFF (MUTED)",
       "RELEARN MOVES: a RELEARN row in the party submenu",
       "REMATCH: OFF / ON (NORMAL) / ON (TRAINING) -- rematch any trainer you've beaten; TRAINING scales them to your progress",

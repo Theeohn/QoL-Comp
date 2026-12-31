@@ -10,7 +10,7 @@
 -- under RUNNING SHOES, which it needs).  Most toggles
 -- ship ON (since 1.7.4; before that every one shipped OFF): a fresh install
 -- plays with the mod's changes from the first boot, and EXP SHARE, GAMBLE ODDS,
--- L=A and TOGGLE RUN are the four left at the normal game.  A value the player has
+-- L is A and TOGGLE RUN are the four left at the normal game.  A value the player has
 -- set is stored by the engine and always wins over the default here.  The
 -- always-on changes (SELECT party switch, bigger bag, the Gen 1/2 shop bag
 -- count, Ruby and Sapphire's IN BAG box; on Red/Blue/Yellow the EXP bar,
@@ -26,7 +26,7 @@
 --                      opening this mod's own toggles page
 --   lib/nickskip.lua   RENAME's other half: no nickname question on arrival
 --   lib/pcrename.lua   RENAME in the PC's per-Pokemon menu
---   lib/lbutton.lua    L=A (Gen 1/2)
+--   lib/lbutton.lua    L is A (Gen 1/2)
 --   lib/expshare.lua   EXP SHARE: OFF / ON (GEN2) / ON (GEN6)
 --   lib/common.lua     toggles whose seam is one hook on every generation
 --   lib/gen1.lua       Red / Blue / Yellow seams
@@ -118,7 +118,7 @@ V.SCHEMA = {
   { key = "hidden_shine", label = "HIDDEN ITEM SHINE", type = "toggle", default = true },
   { key = "keep_tms", label = "KEEP TMS", type = "toggle", default = true },
   -- Gen 1 / Gen 2 only: the GBA games have their own
-  { key = "l_is_a", label = "L=A", type = "toggle", default = false },
+  { key = "l_is_a", label = "L is A", type = "toggle", default = false },
   -- ON (BEEPS) is the normal game
   { key = "low_hp_beep", label = "LOW HP BEEP", type = "choice", default = "mute",
     choices = { { "ON (BEEPS)", "on" }, { "OFF (MUTED)", "mute" } } },

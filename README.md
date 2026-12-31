@@ -69,7 +69,7 @@ you have already set.
 | `GAMBLE ODDS` | NORMAL / LUCKY | NORMAL | LUCKY makes the Game Corner pay out about twice as often. |
 | `HIDDEN ITEM SHINE` | OFF / ON | ON | A small twinkle shows where a hidden item is. |
 | `KEEP TMS` | OFF / ON | ON | TMs aren't used up when you teach them. |
-| `L=A` | OFF / ON | OFF | *Gen 1/2 only.* ON: the L button also presses A, like the GBA games' own L=A. See below. |
+| `L is A` | OFF / ON | OFF | *Gen 1/2 only.* ON: the L button also presses A, as the GBA games can do by themselves. See below. |
 | `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) | OFF (MUTED) silences the low-HP alarm. ON (BEEPS) is the normal game. |
 | `RELEARN MOVES` | OFF / ON | ON | Adds a RELEARN row to the party menu. |
 | `REMATCH` | OFF / ON (NORMAL) / ON (TRAINING) | NORMAL | Rematch any trainer you've beaten. TRAINING scales their team to your progress. |
@@ -118,14 +118,13 @@ IT?" → "What is it?"). Abbreviations keep their capitals (TM, HM, PKMN, HP, PP
 PC, ID, OK), and so does any word with a digit in it (TM01, B1F). No word
 changes length, so nothing moves or re-wraps. Braille is left alone.
 
-**L=A.** For Red to Crystal, the same as the L=A the GBA games have in their
-own OPTIONS (which is why the toggle isn't there on those).
+**L is A.** For Red to Crystal. The GBA games have the same in their own OPTIONS
+(BUTTON MODE), which is why the toggle isn't there on those.
 
 - L stays L and presses A as well.
 - On a controller L is the left bumper (LB, L1). It is SPEED - in these games;
-  while L=A is on it's L, as in the GBA games, and SPEED - is on the left trigger.
-  If you've bound something else to the bumper, that comes back when you turn L=A
-  off.
+  while this is on it's L, as in the GBA games, and SPEED - is on the left trigger.
+  If you've bound something else to the bumper, that comes back when you turn it off.
 - The Game Boy games have no L on the touch screen, so they get one while this is
   on. It can be moved like the other buttons.
 - On the keyboard L is Q.
