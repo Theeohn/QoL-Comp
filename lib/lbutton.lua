@@ -1,6 +1,6 @@
--- QoL Comp / lbutton: L=A, for Red to Crystal.
+-- QoL Comp / lbutton: "L is A", for Red to Crystal.
 --
--- The GBA games have an L=A of their own (OPTIONS, BUTTON MODE): L is still L, and
+-- The GBA games have this in their own OPTIONS (BUTTON MODE): L is still L, and
 -- presses A as well.  This is the same for the games that never had an L, by the
 -- engine's own means for it (Input:setButtonAlias).
 --
@@ -120,24 +120,12 @@ function M.sync()
   touchSync()
 end
 
--- The Game Boy fonts have no "=", so the row's name would read "L A".  One
--- tile of the mod's own, far above every other page's codes.
-local function equals(mod)
-  local font = mod.content and mod.content.font
-  if not (font and mod.assets) then return end
-  font:register("qol_comp_equals", {
-    image = mod.assets:path("assets/equals.png"), base = 0x3F0000, glyphsPerRow = 1,
-    charmap = { { seq = "=", code = 0x3F0000 } },
-  })
-end
-
-function M.install(mod)
+function M.install()
   if V.generation == 3 then return end
   GameVersion = C.engine("src.core.GameVersion")
   Input = C.engine("src.core.Input")
   Touch = C.engine("src.core.TouchControls")
   Map = C.engine("src.core.GamepadMap")
-  C.try("lbutton.equals", equals, mod)
 
   if Input then
     C.patch(Input, "applyBindings", function(orig, self, ...)
