@@ -7,6 +7,7 @@
 --   RUNNING SHOES    movement.speed (Gen 1 / Gen 2; Gen 3 is in lib/gen3.lua)
 --   TOGGLE RUN       B press latches RUNNING SHOES' run on / off (all gens)
 --   FIELD MOVES      ui.party.submenu + fieldmove.eligibility
+--   HM BADGES        policy only (K.badgeless); each arm owns its Badge check
 --   RENAME           ui.party.submenu
 --   RELEARN MOVES    ui.party.submenu
 --   CHOOSE PKMN      policy only; each arm owns its intro seam
@@ -122,6 +123,16 @@ local function isEgg(A, mon)
   return type(mon) ~= "table" or mon.isEgg or mon.egg or (A.isEgg and A.isEgg(mon))
 end
 
+-- HM BADGES: ON is the normal game.  OFF: no field move asks for its Badge,
+-- whether the Pokemon knows the move or FIELD MOVES (here or in Free Roam)
+-- lends it.  Only field moves: a Badge still does everything else it does --
+-- obedience, the boosts in battle, guards and gates, the trainer card -- so
+-- the arms answer the field moves' own checks and never the Badges themselves.
+-- (an option that can't be read is the normal game, never a free pass)
+function K.badgeless()
+  return not C.on("hm_badges") and C.opts.hm_badges ~= nil
+end
+
 -- FIELD MOVES' one rule, the same on every game: a Pokemon may use a field
 -- move it does not know only when the player HOLDS the TM or HM that
 -- teaches it, and the Pokemon could learn that move (by level or by that
@@ -170,6 +181,9 @@ end
 -- a party member that may run `moveId` outside battle: one that knows it,
 -- else (FIELD MOVES on) one that could learn it under the same rule
 function K.eligibleMon(A, game, party, moveId)
+  -- (Red, Blue and Yellow ask for the Badge and the move in one go, so a no
+  -- can mean the Badge: knowing the move is not enough then either)
+  if A.badgeOk and not A.badgeOk(game, moveId) then return nil end
   for _, mon in ipairs(party or {}) do
     if not isEgg(A, mon) and A.knows(mon, moveId) then return mon end
   end

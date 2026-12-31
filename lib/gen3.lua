@@ -1173,7 +1173,13 @@ function G.install(mod)
   -- ask `checkpartymove` who knows the move -- a command the engine answers
   -- without asking mods.  So when nobody knows it, the Pokemon FIELD MOVES
   -- allows is the answer (the result the cart gives: its party slot, and its
-  -- species in 0x8004).  The scripts check the badge themselves.
+  -- species in 0x8004).
+  --
+  -- HM BADGES: the scripts for trees, rocks and boulders check the Badge
+  -- themselves, right before that command, so with the toggle OFF that one
+  -- check says yes.  It is known by what follows it: `checkpartymove` for the
+  -- very move the Badge is for.  Every other script that asks for a Badge (a
+  -- guard, a gym statue, Victory Road) gets the true answer.
   local Ops = req("src.core.game3.scripting.ops_a")
   local Flags = req("src.core.game3.scripting.flags")
   if Ops and type(Ops.dispatch) == "function" and Flags and Flags.getVar and Flags.setVar then
@@ -1192,12 +1198,43 @@ function G.install(mod)
         end
       end
     end
+    local LOOK_AHEAD = 6
+    local function noBadge(vm, row)
+      local FM = FieldMoves()
+      local pc = vm.ctx and vm.ctx.pc
+      local list = pc and vm.scripts and vm.scripts[pc.listKey]
+      if not (FM and list) then return end
+      for i = pc.index, pc.index + LOOK_AHEAD - 1 do
+        local later = list[i]
+        if type(later) ~= "table" then return end
+        if later.op == "checkpartymove" then
+          local move = A.normalizeMove(tonumber(later[1]) or 0)
+          if FM.badgeFlag(move) == tonumber(row.flag or row[1]) then vm.ctx.comparisonResult = 1 end
+          return
+        end
+      end
+    end
     C.patch(Ops, "dispatch", function(orig, vm, row, ...)
+      if type(row) == "table" and row.op == "checkflag" and K.badgeless() then
+        return C.after(function() C.try("hm_badges.script", noBadge, vm, row) end, nil, nil, orig(vm, row, ...))
+      end
       if type(row) ~= "table" or row.op ~= "checkpartymove" then return orig(vm, row, ...) end
       return C.after(function() C.try("field_moves.script", answer, vm, row) end, nil, nil, orig(vm, row, ...))
     end)
   else
     C.warnOnce("field_moves.gen3_script", "the script commands were not found")
+  end
+
+  -- HM BADGES: the engine's own field moves (the party menu, water, waterfalls,
+  -- diving, FLY) ask this for the move's Badge
+  local FM = FieldMoves()
+  if FM and type(FM.hasBadge) == "function" then
+    C.patch(FM, "hasBadge", function(orig, ctx, key, ...)
+      if K.badgeless() then return true end
+      return orig(ctx, key, ...)
+    end)
+  else
+    C.warnOnce("hm_badges.gen3", "the field moves were not found")
   end
 
   -- FORGET HMS: every "forget a move?" path -- battle, TMs, tutors, RARE CANDY,

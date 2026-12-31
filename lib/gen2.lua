@@ -534,6 +534,28 @@ function G.install(mod)
   local BattleState = require("src.ui.gen2.BattleState")
 
   K.install(mod, A)
+
+  -- HM BADGES: every field move, from the menu or with A on what the player
+  -- faces, asks hasBadge(save, BADGE[move]), and a move with no entry there
+  -- needs none.  So the entries are not there while the toggle is OFF;
+  -- hasBadge itself still tells the truth to whoever asks about a Badge.
+  local FM = C.engine("src.world.gen2.FieldMoves")
+  if FM and type(FM.BADGE) == "table" then
+    local badges = rawget(FM, "__qol_comp_badges")
+    if not badges then
+      badges = {}
+      for move, badge in pairs(FM.BADGE) do badges[move] = badge end
+      rawset(FM, "__qol_comp_badges", badges)
+    end
+    for move in pairs(badges) do FM.BADGE[move] = nil end
+    setmetatable(FM.BADGE, { __index = function(_, move)
+      if K.badgeless() then return nil end
+      return badges[move]
+    end })
+  else
+    C.warnOnce("hm_badges.gen2", "the Badge table was not found")
+  end
+
   -- the Game Boy font draws "#" as POKé; DECAPITALIZATION spells it out
   D.pokeMacro = true
 

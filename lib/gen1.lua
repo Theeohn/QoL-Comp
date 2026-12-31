@@ -502,6 +502,20 @@ function G.install(mod)
   local Font = require("src.render.Font")
 
   K.install(mod, A)
+
+  -- HM BADGES: every field move (OverworldController:partyKnows) looks its
+  -- Badge up in this one table, and nothing else does
+  local FieldDefaults = C.engine("src.world.FieldDefaults")
+  if FieldDefaults and type(FieldDefaults.constant) == "function" then
+    local none = {}
+    C.patch(FieldDefaults, "constant", function(orig, data, key, ...)
+      if key == "hmBadges" and K.badgeless() then return none end
+      return orig(data, key, ...)
+    end)
+  else
+    C.warnOnce("hm_badges.gen1", "the Badge table was not found")
+  end
+
   -- the Game Boy font draws "#" as POKé; DECAPITALIZATION spells it out
   D.pokeMacro = true
 
