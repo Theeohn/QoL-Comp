@@ -19,10 +19,10 @@ straight back.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.7.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.8.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.7.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.8.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -48,7 +48,8 @@ The options are in two places, and both show the same settings:
 - **Mod Manager** (`F10`) → **QoL Comp** → **OPTIONS**
 
 **EDIT START MENU** is at the top, followed by the toggles in alphabetical
-order, with TOGGLE RUN right under RUNNING SHOES. Press **A** or
+order, with HM BADGES right under FIELD MOVES and TOGGLE RUN right under
+RUNNING SHOES. Press **A** or
 **LEFT/RIGHT** to change a value. **RESET DEFAULTS** at the bottom puts every toggle back to the defaults
 below (your START menu layout is kept). Updating the mod never changes a toggle
 you have already set.
@@ -62,12 +63,13 @@ you have already set.
 | `EXP SHARE` | OFF / ON (GEN2) / ON (GEN6) | OFF | ON (GEN2): the next Pokémon in the party also gets half the EXP and EVs. ON (GEN6): the whole team shares the EXP, and catching pays out too. |
 | `FAST POKECENTER` | OFF / FAST / NOW | FAST | FAST: the nurse's first line, then straight to healing. NOW: heals with no text at all. Either way she still bows, and you're turned away from the counter afterwards. |
 | `FIELD MOVES` | OFF / ON | ON | A Pokémon can use a field move it doesn't know, if you have the TM/HM, it could learn the move, and the move would work right where you are. With Free Roam 1.4.0 or later installed this does nothing: Free Roam has the same field moves built in, always on. |
+| `HM BADGES` | OFF / ON | ON | ON is the normal game. OFF: HM moves work outside battle without their Badge. |
 | `FORGET HMS` | OFF / ON | ON | HM moves can be forgotten like any other move, wherever the game asks which move to forget. |
 | `FULL SCREEN MENUS` | OFF / ON | ON | *Gen 3 only.* Full-screen menus (bag, party, summary, Pokédex, PC) are scaled up to the window's height. |
 | `GAMBLE ODDS` | NORMAL / LUCKY | NORMAL | LUCKY makes the Game Corner pay out about twice as often. |
 | `HIDDEN ITEM SHINE` | OFF / ON | ON | A small twinkle shows where a hidden item is. |
-| `HM BADGES` | OFF / ON | ON | ON is the normal game. OFF: HM moves work outside battle without their Badge. |
 | `KEEP TMS` | OFF / ON | ON | TMs aren't used up when you teach them. |
+| `L=A` | OFF / ON | OFF | *Gen 1/2 only.* ON: the L button also presses A, like the GBA games' own L=A. See below. |
 | `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) | OFF (MUTED) silences the low-HP alarm. ON (BEEPS) is the normal game. |
 | `RELEARN MOVES` | OFF / ON | ON | Adds a RELEARN row to the party menu. |
 | `REMATCH` | OFF / ON (NORMAL) / ON (TRAINING) | NORMAL | Rematch any trainer you've beaten. TRAINING scales their team to your progress. |
@@ -115,6 +117,18 @@ Pallet Town, QUICK ATTACK → Quick Attack, ITEM / RUN → Item / Run, HALL OF F
 IT?" → "What is it?"). Abbreviations keep their capitals (TM, HM, PKMN, HP, PP,
 PC, ID, OK), and so does any word with a digit in it (TM01, B1F). No word
 changes length, so nothing moves or re-wraps. Braille is left alone.
+
+**L=A.** For Red to Crystal, the same as the L=A the GBA games have in their
+own OPTIONS (which is why the toggle isn't there on those).
+
+- L stays L and presses A as well.
+- On a controller L is the left bumper (LB, L1). It is SPEED - in these games;
+  while L=A is on it's L, as in the GBA games, and SPEED - is on the left trigger.
+  If you've bound something else to the bumper, that comes back when you turn L=A
+  off.
+- The Game Boy games have no L on the touch screen, so they get one while this is
+  on. It can be moved like the other buttons.
+- On the keyboard L is Q.
 
 **Field Moves.** With [Free Roam](https://github.com/Theeohn/Free-Roam)
 1.4.0 or later installed, Free Roam adds these rows itself (always on, the

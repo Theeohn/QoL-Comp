@@ -6,10 +6,11 @@
 -- Manager (QoL Comp -> OPTIONS) or straight from the game's own OPTIONS
 -- screen (QOL COMP); nothing is added to the START menu.  EDIT START MENU is
 -- pinned to the top of that list, the toggles follow in alphabetical order
--- (but TOGGLE RUN sits under RUNNING SHOES, which it needs).  Most toggles
+-- (but HM BADGES sits under FIELD MOVES, which it goes with, and TOGGLE RUN
+-- under RUNNING SHOES, which it needs).  Most toggles
 -- ship ON (since 1.7.4; before that every one shipped OFF): a fresh install
--- plays with the mod's changes from the first boot, and EXP SHARE, GAMBLE ODDS
--- and TOGGLE RUN are the three left at the normal game.  A value the player has
+-- plays with the mod's changes from the first boot, and EXP SHARE, GAMBLE ODDS,
+-- L=A and TOGGLE RUN are the four left at the normal game.  A value the player has
 -- set is stored by the engine and always wins over the default here.  The
 -- always-on changes (SELECT party switch, bigger bag, the Gen 1/2 shop bag
 -- count, Ruby and Sapphire's IN BAG box; on Red/Blue/Yellow the EXP bar,
@@ -25,6 +26,7 @@
 --                      opening this mod's own toggles page
 --   lib/nickskip.lua   RENAME's other half: no nickname question on arrival
 --   lib/pcrename.lua   RENAME in the PC's per-Pokemon menu
+--   lib/lbutton.lua    L=A (Gen 1/2)
 --   lib/expshare.lua   EXP SHARE: OFF / ON (GEN2) / ON (GEN6)
 --   lib/common.lua     toggles whose seam is one hook on every generation
 --   lib/gen1.lua       Red / Blue / Yellow seams
@@ -81,8 +83,8 @@ end
 V.generation = generation()
 V.game = nil
 
--- ------- options: EDIT START MENU on top, then A-Z (TOGGLE RUN under
--- RUNNING SHOES)
+-- ------- options: EDIT START MENU on top, then A-Z (HM BADGES under FIELD
+-- MOVES, TOGGLE RUN under RUNNING SHOES)
 --
 -- Gen 3's manager cuts a row's value at eight characters.  Its value column
 -- has room for about twelve, so the labels that are longer -- LOW HP BEEP's
@@ -105,6 +107,8 @@ V.SCHEMA = {
   { key = "fast_pokecenter", label = "FAST POKECENTER", type = "choice", default = "fast",
     choices = { { "OFF", "off" }, { "FAST", "fast" }, { "NOW", "now" } } },
   { key = "field_moves", label = "FIELD MOVES", type = "toggle", default = true },
+  -- ON is the normal game: a field move needs its Badge
+  { key = "hm_badges", label = "HM BADGES", type = "toggle", default = true },
   { key = "forget_hms", label = "FORGET HMS", type = "toggle", default = true },
   -- Gen 3 only (spliced out below on a Game Boy boot): full-screen menus
   -- scaled up to the window's height
@@ -112,9 +116,9 @@ V.SCHEMA = {
   { key = "gamble_odds", label = "GAMBLE ODDS", type = "choice", default = "normal",
     choices = { { "NORMAL", "normal" }, { "LUCKY", "lucky" } } },
   { key = "hidden_shine", label = "HIDDEN ITEM SHINE", type = "toggle", default = true },
-  -- ON is the normal game: a field move needs its Badge
-  { key = "hm_badges", label = "HM BADGES", type = "toggle", default = true },
   { key = "keep_tms", label = "KEEP TMS", type = "toggle", default = true },
+  -- Gen 1 / Gen 2 only: the GBA games have their own
+  { key = "l_is_a", label = "L=A", type = "toggle", default = false },
   -- ON (BEEPS) is the normal game
   { key = "low_hp_beep", label = "LOW HP BEEP", type = "choice", default = "mute",
     choices = { { "ON (BEEPS)", "on" }, { "OFF (MUTED)", "mute" } } },
@@ -131,7 +135,7 @@ V.SCHEMA = {
 }
 
 -- rows that only one kind of screen has
-local ONLY = { center_camera = "gb", full_screen_menus = "gba" }
+local ONLY = { center_camera = "gb", l_is_a = "gb", full_screen_menus = "gba" }
 for i = #V.SCHEMA, 1, -1 do
   local only = ONLY[V.SCHEMA[i].key]
   if (only == "gb" and V.generation == 3) or (only == "gba" and V.generation ~= 3) then
@@ -155,6 +159,7 @@ V.optionsrow = V.require("optionsrow")
 V.nickskip = V.require("nickskip")
 V.pcrename = V.require("pcrename")
 V.expshare = V.require("expshare")
+V.lbutton = V.require("lbutton")
 
 local C = V.core
 
@@ -203,6 +208,7 @@ C.try("startmenu.install", V.startmenu.install, mod)
 C.try("optionsrow.install", V.optionsrow.install, mod)
 C.try("nickskip.install", V.nickskip.install, mod)
 C.try("expshare.install", V.expshare.install, mod)
+C.try("lbutton.install", V.lbutton.install, mod)
 
 local armName = (V.generation == 3 and "gen3") or (V.generation == 2 and "gen2") or "gen1"
 local okArm, arm = pcall(V.require, armName)
@@ -217,7 +223,7 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.7.7"
+mod.exports.version = "1.7.8"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 -- HM BADGES: does this field move ("SURF", "FLY", ...) need its Badge right
@@ -226,5 +232,5 @@ mod.exports.hmBadges = function(move) return not V.common.badgeless(move) end
 mod.exports._internal = {
   core = C, decap = V.decap, common = V.common, startmenu = V.startmenu,
   ui = V.ui, scroll = V.scroll, arm = V.arm, optionsrow = V.optionsrow,
-  nickskip = V.nickskip, pcrename = V.pcrename, expshare = V.expshare, V = V,
+  nickskip = V.nickskip, pcrename = V.pcrename, expshare = V.expshare, lbutton = V.lbutton, V = V,
 }

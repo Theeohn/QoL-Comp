@@ -3,6 +3,18 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.8] - 2026-12-31
+
+### Added
+- L=A (OFF / ON, off by default) on Red, Blue, Yellow, Gold, Silver and Crystal,
+  the same as the GBA games' own: L stays L and presses A as well. L is the left
+  bumper (SPEED - stays on the left trigger), Q on the keyboard, and a new L button
+  on the touch screen while the toggle is on.
+- A "=" for the Game Boy games' font, which has none.
+
+### Changed
+- HM BADGES sits right under FIELD MOVES in the list.
+
 ## [1.7.7] - 2026-12-31
 
 ### Added
