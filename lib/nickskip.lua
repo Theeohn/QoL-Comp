@@ -6,7 +6,8 @@
 -- name, exactly as answering NO does; RENAME can name it any time after.
 --
 --   catches, every game        the engine's catch.nickname hook (false =
---                              keep the species name, no prompt)
+--                              keep the species name, no prompt); a name
+--                              another mod answers with is kept
 --   gifts, Gen 1 / Gen 2       pokemon.before_give: an empty gift.nickname
 --                              skips AskName and names nothing
 --   Bug-Catching Contest, Gen 2  Specials.askNickname
@@ -33,10 +34,19 @@ end
 
 -- ------- every generation
 
+-- WoobOS answers a first catch's question on its own Pokedex page and hands
+-- the name over when the battle asks: through this same hook on the GBA games,
+-- and in place of the battle's own question on the Game Boy ones.  So a name
+-- another mod gives is always taken, and on the Game Boy games, with WoobOS
+-- installed, the battle does get to its question, which skips itself when
+-- nothing answered it (installGen1 / installGen2).  (Up to 1.7.5 the question
+-- was turned down first, and a name typed on WoobOS's page was lost.)
 local function installShared(mod)
   mod.hooks:wrap("catch.nickname", function(next, mon, ctx)
-    if on() then return false end
-    return next(mon, ctx)
+    local answer = next(mon, ctx)
+    if not on() or type(answer) == "string" then return answer end
+    if answer ~= false and M.skipsAtQuestion and V.common.woobOS() then return true end
+    return false
   end)
   mod.events:on("pokemon.before_give", function(gift)
     if not on() or type(gift) ~= "table" or gift.isEgg then return end
@@ -45,9 +55,40 @@ local function installShared(mod)
   end)
 end
 
+-- ------- Gen 1
+
+local function installGen1()
+  local BattleState = req("src.battle.BattleState")
+  if not (BattleState and type(BattleState.askNicknameUI) == "function") then return end
+  C.patch(BattleState, "askNicknameUI", function(orig, self, ...)
+    if not on() then return orig(self, ...) end
+    -- the battle waits on a screen here: one that draws nothing and goes at once
+    self.lockedBall = nil
+    self.blankForAskName = false
+    local stack = self.game and self.game.stack
+    local skip = { isOpaque = false, qolCompSkip = true, draw = function() end }
+    function skip.update(s)
+      if stack and stack:top() == s then stack:pop() end
+    end
+    return skip
+  end)
+  M.skipsAtQuestion = true
+end
+
 -- ------- Gen 2
 
 local function installGen2()
+  local BattleState = req("src.ui.gen2.BattleState")
+  if BattleState and type(BattleState.askNickname) == "function"
+      and type(BattleState.answerNickname) == "function" then
+    C.patch(BattleState, "askNickname", function(orig, self, mon, ...)
+      if not on() then return orig(self, mon, ...) end
+      self.nicknameMon = mon
+      self.message = nil
+      return self:answerNickname(false)
+    end)
+    M.skipsAtQuestion = true
+  end
   local Specials = req("src.script.gen2.Specials")
   if Specials then
     C.patch(Specials, "askNickname", function(orig, vm, mon)
@@ -213,7 +254,8 @@ end
 
 function M.install(mod)
   C.try("nickskip.shared", installShared, mod)
-  if V.generation == 2 then C.try("nickskip.gen2", installGen2)
+  if V.generation == 1 then C.try("nickskip.gen1", installGen1)
+  elseif V.generation == 2 then C.try("nickskip.gen2", installGen2)
   elseif V.generation == 3 then C.try("nickskip.gen3", installGen3, mod) end
 end
 

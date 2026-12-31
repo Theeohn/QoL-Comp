@@ -1029,6 +1029,11 @@ function G.installBag(mod, ListMenu)
     if type(list) ~= "table" then return list end
     local cancelLabel
     for _, it in ipairs(list.items or {}) do if it.cancel then cancelLabel = it.label end end
+    -- The list is handed back whole, and turns into one pocket the first time
+    -- it is on screen (its update or draw).  A mod with a bag of its own
+    -- (WoobOS) builds this one without ever showing it, looks the item up in
+    -- its rows and chooses it: up to 1.7.5 only the open pocket's items were
+    -- there, so Balls, key items and TMs could not be used from that bag.
     local pocket = game.qolCompPocket or 1
     local function rebuild()
       list.items = pocketRows(game, POCKETS[pocket], cancelLabel)
@@ -1036,9 +1041,14 @@ function G.installBag(mod, ListMenu)
       if list.index > #list.items then list.index = math.max(1, #list.items) end
       if (list.scroll or 0) > math.max(0, #list.items - 1) then list.scroll = 0 end
     end
-    rebuild()
+    -- the engine puts the whole bag back after a use or a toss
+    local function showPocket()
+      if list.items ~= list.qolCompItems then rebuild() end
+    end
     -- SELECT swaps inside the pocket by the rows' real bag positions
+    local baseSelectKey = list.onSelectKey
     list.onSelectKey = function(item, l)
+      if l.items ~= l.qolCompItems then return baseSelectKey(item, l) end
       if not item or item.cancel then return end
       if not l.swapIndex then l.swapIndex = l.index return end
       local a, b = l.items[l.swapIndex], l.items[l.index]
@@ -1051,6 +1061,7 @@ function G.installBag(mod, ListMenu)
     end
     local baseUpdate = list.update
     list.update = function(self, dt)
+      showPocket()
       local input = game.input
       if game.stack:top() == self and input then
         local dir = (input:wasPressed("left") and -1) or (input:wasPressed("right") and 1) or 0
@@ -1067,12 +1078,11 @@ function G.installBag(mod, ListMenu)
           return
         end
       end
-      -- the vanilla flows rebuild the whole bag after a use or a toss
-      if self.items ~= self.qolCompItems then rebuild() end
       return baseUpdate(self, dt)
     end
     local baseDraw = list.draw
     list.draw = function(self)
+      showPocket()
       baseDraw(self)
       -- push / protected draw / pop: the pop runs even when the header
       -- fails, so a broken font can never leave the graphics stack one
