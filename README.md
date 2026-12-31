@@ -19,10 +19,10 @@ straight back.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.5.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.6.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.5.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.6.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -153,6 +153,10 @@ hatching. It keeps its species name, as if you'd answered NO, and you can name
 it from the party menu or the PC whenever you like. Pokémon the game names itself (a
 trade, Shuckie) are unchanged.
 
+With WoobOS installed, use RENAME from the party menu: its own PC screens have
+no room for other mods' rows. WoobOS's page after a first catch still asks for
+a nickname, and the one you type there is kept.
+
 **Relearn Moves.** Lists every level-up move the Pokémon could know at its
 level but doesn't right now, read from the game's current data (so learnset
 mods are respected). Pick one and the game's normal "forget a move?" screen
@@ -238,7 +242,7 @@ and the field itself are drawn as normal. If you also use
 | **Bigger bag:** up to 999 of an item in one stack. On Gen 1/2 the item pocket also holds 255 different items. | all |
 | **EXP bar:** in battle under your HP bar, and in the party menu. | Red/Blue/Yellow |
 | **Caught icon:** a ball marker next to wild Pokémon you already own. | Red/Blue/Yellow |
-| **Gen 2 bag:** with Gold, Silver or Crystal imported, the bag uses Gen 2's four pockets. LEFT/RIGHT switches pockets. | Red/Blue/Yellow |
+| **Gen 2 bag:** with Gold, Silver or Crystal imported, the bag uses Gen 2's four pockets. LEFT/RIGHT switches pockets. With WoobOS installed you see WoobOS's own Bag instead, with everything in one list. | Red/Blue/Yellow |
 
 ## Things to know
 

@@ -3,6 +3,19 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.6] - 2026-12-31
+
+### Fixed
+- Red, Blue and Yellow with WoobOS: Poke Balls, the Bicycle, fishing rods, TMs
+  and every other Ball or key item did nothing when used, in battle or in the
+  field. It happened with Gold, Silver or Crystal imported, when this mod
+  gives the bag its Gen 2 pockets: WoobOS looks an item up in the game's own
+  bag, and only the open pocket was in there. The whole bag is there now, and
+  it turns into pockets only when it is on screen.
+- A nickname typed on WoobOS's page after a first catch was lost while RENAME
+  was on (the default), on every game. It is kept now. A name any other mod
+  gives a caught Pokemon is kept as well.
+
 ## [1.7.5] - 2026-12-29
 
 ### Fixed
