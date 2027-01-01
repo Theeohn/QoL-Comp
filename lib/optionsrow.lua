@@ -175,7 +175,33 @@ local function openManager(game)
   if manager.screen == "options" then manager.backStack = {} end
 end
 
+-- HeartGold to White: the OPTIONS screen there has a MODS row with a page for
+-- every mod, in the game's own look.  This is that page of ours, without the way
+-- round through MODS.
+local function openDS(game)
+  local menu = game.menu or game.title
+  local screen = menu and menu.recomp
+  local top = screen and screen:top()
+  local host = top and top.game    -- what the pages of that screen call the game
+  if not host then return end
+  local Settings = req("src.core.ds.ModSettings")
+  local all = Settings and Settings.row(game)
+  local list
+  if all then
+    all.activate(setmetatable({ stack = { push = function(_, page) list = page end } }, { __index = host }))
+  end
+  for _, row in ipairs(list and (list.view or list.rows) or {}) do
+    if row.id == "mod:" .. V.mod.id then
+      row.activate(host)
+      local page = host.stack.top and host.stack:top()
+      if type(page) == "table" then page.title = LABEL end
+      return
+    end
+  end
+end
+
 local function open(game)
+  if V.generation >= 4 then return openDS(game or V.game) end
   game = game or V.game
   if type(game) ~= "table" then return end
   if type(game.mods) == "table" then

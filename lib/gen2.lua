@@ -720,7 +720,7 @@ function G.install(mod)
 
   -- REMATCH and the nurse session both start from the talk
   mod.hooks:wrap("world.talk", function(next, world, npc)
-    local fast = C.opt("fast_pokecenter")
+    local fast = K.nurseMode()
     if (fast == "fast" or fast == "now") and isNurse(npc) then
       nurse = { mode = fast, world = world, npc = npc, shown = false, closed = false }
       return next(world, npc)
@@ -828,15 +828,13 @@ function G.install(mod)
     end)
   end
 
-  -- ---------------------------------------------- always on
-
-  -- SELECT quick switch, on the field party menu only
+  -- SELECT SWITCH, on the field party menu only
   C.patch(PartyMenu, "update", function(orig, self, dt)
     local input = self.game and self.game.input
     if input and self.wantsSubmenu and not self.battle and not self.submenu
         and not self.itemResult and not self.softboiledFrom
         and input:wasPressed("select") and #self.party > 1 and not self:isCancel()
-        and not K.woobOS() then
+        and K.selectSwitch() then
       if self.switchFrom then
         self:finishSwitch()
       else
@@ -885,30 +883,15 @@ function G.install(mod)
         Chrome.print(count, 2, ty)
       end
     end
-    local function bagCount(self) C.draw("shop_count.gen2", drawBagCount, self) end
+    local function bagCount(self)
+      if C.on("shop_count") then C.draw("shop_count.gen2", drawBagCount, self) end
+    end
     C.patch(MartMenu, "drawBuyList", function(orig, self, ...)
       return C.after(bagCount, self, nil, orig(self, ...))
     end)
   end
 
-  -- BIGGER BAG: the shared Bag with a 999 stack, and a 255-row ITEM pocket
-  local Bag = require("src.inventory.Bag")
-  local okLoad, Fresh = pcall(function()
-    local src = assert(mod:read("lib/bag999.lua"))
-    return assert(load(src, "=qol_comp/lib/bag999"))()
-  end)
-  if okLoad and type(Fresh) == "table" then
-    for k, v in pairs(Fresh) do if type(v) == "function" then Bag[k] = v end end
-  else
-    C.warnOnce("bag999", Fresh)
-  end
-  mod.events:on("game.ready", function(ev)
-    local d = ev and ev.game and ev.game.data
-    if d then
-      d.constants = d.constants or {}
-      if (tonumber(d.constants.bagSize) or 20) < 255 then d.constants.bagSize = 255 end
-    end
-  end)
+  K.installBiggerBag(mod)
 end
 
 -- After a heal that skipped its text, face the player away from the nurse.

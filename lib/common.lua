@@ -61,8 +61,16 @@ end
 K.runLatched = false
 local freeBefore = false
 
+K.lowHp = lowHp
+
+function K.rematchOn()
+  local mode = C.opt("rematch")
+  return mode == "normal" or mode == "training"
+end
+
 function K.toggleRunOn()
-  return C.opt("running_shoes") == "b" and C.on("toggle_run")
+  -- (Black and White have their shoes from the start, and no toggle for them)
+  return (V.generation == 5 or C.opt("running_shoes") == "b") and C.on("toggle_run")
 end
 
 function K.resetRun()
@@ -291,6 +299,95 @@ function K.woobOS()
   if not (mod and type(mod.find) == "function") then return false end
   local ok, found = C.check("find.woob_os", mod.find, "woob_os")
   return ok and type(found) == "table"
+end
+
+-- FAST POKECENTER.  WoobOS has its own way with the nurse (its Pokemon Center setting,
+-- on by default), and that is left alone altogether: while it is on, she and her
+-- machine do what they do without this mod.
+function K.nurseMode()
+  if K.woobOS() then
+    local game = V.game
+    local loader = type(game) == "table" and game.mods
+    local live = type(loader) == "table" and type(loader.modOptions) == "table" and loader.modOptions.woob_os
+    live = type(live) == "table" and live or {}
+    if live.modernUi ~= false and live.pokecenter ~= false then return "off" end
+  end
+  return C.opt("fast_pokecenter")
+end
+
+-- Is one of WoobOS's screens what has the buttons right now: its PC, WoobPad, menus
+-- and apps?  On the GBA games they are layers of the game's own list of screens, in
+-- every other game states on the mods' stack, and WoobOS marks them as its own on
+-- both.  (Its scenes, an evolution or a catch, are only words to read on with A.)
+function K.woobScreen(game)
+  if not K.woobOS() then return false end
+  local top
+  if V.generation == 3 then
+    local Stack = C.engine("src.ui.game3.stack")
+    top = Stack and Stack.top and Stack.top()
+    top = type(top) == "table" and top.id
+  else
+    local stack = type(game) == "table" and game.stack
+    local list = type(stack) == "table" and stack.states
+    top = type(list) == "table" and list[#list]
+    top = type(top) == "table" and rawget(top, "woobOs")
+  end
+  return type(top) == "string" and top:sub(1, 5) == "woob_" and top ~= "woob_scene"
+end
+
+-- a row of ours for a party menu: WoobOS writes its own as "Summary", "Switch"
+function K.rowLabel(game, text)
+  if not K.woobScreen(game) then return text end
+  return text:sub(1, 1) .. text:sub(2):lower()
+end
+
+-- SELECT SWITCH, unless WoobOS has its own screens up
+function K.selectSwitch()
+  return C.on("select_switch") and not K.woobOS()
+end
+
+-- BIGGER BAG on a Game Boy game: 999 to a stack (lib/bag999.lua, the engine's
+-- own Bag with a larger cap) and 255 rows in the item pocket.  The functions
+-- go on with the toggle and come off with it, and the row count is put back.
+-- Nothing is taken out of a bag that holds more than the cart's: it stays, and
+-- there is just no room for more until it is back under 99 and 20.
+function K.installBiggerBag(mod)
+  local Bag = require("src.inventory.Bag")
+  local ok, Fresh = pcall(function()
+    local src = assert(mod:read("lib/bag999.lua"))
+    return assert(load(src, "=qol_comp/lib/bag999"))()
+  end)
+  if ok and type(Fresh) == "table" then
+    for k, v in pairs(Fresh) do
+      if type(v) == "function" and type(Bag[k]) == "function" then
+        C.togglePatch(Bag, k, "bigger_bag", function(_, ...) return v(...) end)
+      end
+    end
+  else
+    C.warnOnce("bag999", Fresh)
+  end
+  local data, own, mine
+  local function size()
+    local c = data and data.constants
+    if not c then return end
+    if C.on("bigger_bag") then
+      if not mine and (tonumber(c.bagSize) or 20) < 255 then
+        own, mine = c.bagSize, true
+        c.bagSize = 255
+      end
+    elseif mine then
+      if c.bagSize == 255 then c.bagSize = own end
+      mine = nil
+    end
+  end
+  mod.events:on("game.ready", function(ev)
+    local d = ev and ev.game and ev.game.data
+    if not d then return end
+    d.constants = d.constants or {}
+    if d ~= data then data, mine = d, nil end
+    size()
+  end)
+  C.watch("bigger_bag", size)
 end
 
 local function fieldMovesOn()

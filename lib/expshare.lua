@@ -62,6 +62,8 @@ local function partyOf(battle)
   elseif V.generation == 2 then
     return battle.party or {}
   end
+  if V.generation == 4 then return battle.player and battle.player.party or {} end
+  if V.generation == 5 then return battle.p and battle.p.party or {} end
   return battle.playerParty or {}
 end
 
@@ -141,6 +143,91 @@ local function evsOnly(ctx, mon, half)
   if half then halveSince(mon, before) end
 end
 
+-- ------- HeartGold to White
+--
+-- There a share is only noted down by applyShare and paid afterwards, one
+-- message after the other.  So what belongs to each one is kept until its turn:
+-- battle.exp_award writes it, exp.gain and the EVs (Roster.train) read it.
+
+local owed = setmetatable({}, { __mode = "k" })    -- by Pokemon: a list, one entry a share
+local halfEvs = setmetatable({}, { __mode = "k" })
+
+local function owe(ctx, mon, entry)
+  entry.battle = ctx.battle
+  local list = owed[mon]
+  if not list then list = {}; owed[mon] = list end
+  list[#list + 1] = entry
+end
+
+local function kindOf(foe)
+  local Forms = req("src.core.game4.Forms")
+  return Forms.index(foe.species, foe.form)
+end
+
+local function pay4(ctx, mon, split, announce, entry)
+  if V.generation == 4 and maxLevel(mon) then
+    -- the game pays one at level 100 nothing at all (Black and White do give the EVs)
+    local Roster = req("src.core.game4.battle.Roster")
+    halfEvs[mon] = entry.halfEvs
+    C.try("exp_share.evs", Roster.train, ctx.battle.cart, mon, kindOf(ctx.loser))
+    halfEvs[mon] = nil
+    return
+  end
+  owe(ctx, mon, entry)
+  ctx.applyShare(mon, split, announce)
+end
+
+local function gain4(next, c)
+  local amount = tonumber(next(c)) or 0
+  local list = owed[c.mon]
+  local entry = list and list[1]
+  while entry and entry.battle ~= c.battle do
+    table.remove(list, 1)
+    entry = list[1]
+  end
+  if not entry then return amount end
+  table.remove(list, 1)
+  if entry.undoHalved then amount = amount * 2 end
+  if entry.bench then amount = math.max(1, math.floor(amount / 2)) end
+  halfEvs[c.mon] = entry.halfEvs
+  return amount
+end
+
+-- Black and White: a Pokemon's EVs come right before its EXP
+local function installGen5()
+  local Rewards = req("src.core.game5.battle.Rewards")
+  C.patch(Rewards, "effort", function(orig, b, mon, foe, ...)
+    local entry = owed[mon] and owed[mon][1]
+    if not (entry and entry.halfEvs and entry.battle == b) then return orig(b, mon, foe, ...) end
+    local before = {}
+    for i = 1, 6 do before[i] = type(mon.evs) == "table" and mon.evs[i] or 0 end
+    return C.after(function()
+      if type(mon.evs) ~= "table" then return end
+      for i = 1, 6 do
+        if mon.evs[i] > before[i] then mon.evs[i] = before[i] + math.floor((mon.evs[i] - before[i]) / 2) end
+      end
+      local hp = b.data:stat(mon, 1)
+      mon.hp, mon.maxHp = mon.hp + hp - mon.maxHp, hp
+    end, nil, nil, orig(b, mon, foe, ...))
+  end)
+end
+
+local function installGen4()
+  local Roster = req("src.core.game4.battle.Roster")
+  C.patch(Roster, "train", function(orig, cart, record, species, ...)
+    if not halfEvs[record] then return orig(cart, record, species, ...) end
+    halfEvs[record] = nil
+    local before = {}
+    for i = 1, 6 do before[i] = type(record.evs) == "table" and record.evs[i] or 0 end
+    return C.after(function()
+      if type(record.evs) ~= "table" then return end
+      for i = 1, 6 do
+        if record.evs[i] > before[i] then record.evs[i] = before[i] + math.floor((record.evs[i] - before[i]) / 2) end
+      end
+    end, nil, nil, orig(cart, record, species, ...))
+  end)
+end
+
 -- ------- the award
 
 -- Set while this module pays a KO, for the exp.gain link below:
@@ -162,7 +249,9 @@ local function payGen2(ctx, party)
         if eligible(other) and not fought[other] then
           if not paid[other] then
             paid[other] = true
-            if V.generation == 3 and maxLevel(other) then
+            if V.generation >= 4 then
+              pay4(ctx, other, split, true, { halfEvs = true })
+            elseif V.generation == 3 and maxLevel(other) then
               evsOnly(ctx, other, true)
             else
               local before = snapshotEVs(other)
@@ -204,7 +293,9 @@ local function payGen6(ctx, party)
   local ok, err = pcall(function()
     for _, mon in ipairs(party) do
       if eligible(mon) then
-        if V.generation == 3 and maxLevel(mon) then
+        if V.generation >= 4 then
+          pay4(ctx, mon, 1, fought[mon] == true, { bench = not fought[mon], undoHalved = ctx.halved == true })
+        elseif V.generation == 3 and maxLevel(mon) then
           evsOnly(ctx, mon, false)
         elseif fought[mon] then
           fullStatExp(ctx, mon, function() ctx.applyShare(mon, 1, true) end)
@@ -226,6 +317,10 @@ local function award(next, ctx)
     return next(ctx)
   end
   local party = partyOf(ctx.battle)
+  if V.generation == 5 then
+    -- (one at level 100 never came for its last share)
+    for _, mon in ipairs(party) do owed[mon] = nil end
+  end
   if m == "gen2" then
     local r = { next(ctx) }
     C.try("expshare.gen2", payGen2, ctx, party)
@@ -251,7 +346,9 @@ end
 
 function M.install(mod)
   mod.hooks:wrap("battle.exp_award", award)
-  mod.hooks:wrap("exp.gain", gain)
+  mod.hooks:wrap("exp.gain", V.generation >= 4 and gain4 or gain)
+  if V.generation == 4 then C.try("expshare.gen4", installGen4) end
+  if V.generation == 5 then C.try("expshare.gen5", installGen5) end
   -- ON (GEN6): a catch pays out like a KO (vanilla never does, on any of
   -- the eleven games)
   mod.hooks:wrap("battle.catch_exp", function(next, ctx)

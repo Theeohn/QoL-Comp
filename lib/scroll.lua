@@ -170,6 +170,12 @@ end
 local function menuContext(game)
   if type(game) ~= "table" then return false end
   if game.generation == 3 then return gen3MenuContext(game) end
+  if V.generation >= 4 then
+    -- a screen of another mod lies over the whole game, the recomp's own pages
+    -- and the cartridge's menus are in lib/gen4.lua and lib/gen5.lua
+    if stackTop(game) then return stackMenuContext(game) end
+    return V.arm ~= nil and V.arm.A.menuContext(game)
+  end
   return stackMenuContext(game)
 end
 

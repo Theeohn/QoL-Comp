@@ -26,8 +26,9 @@
 --     column keeps its capital ("THE END" -> "The End").
 --   * a PROSE run is a whole sentence typed in capitals, recognised by
 --     carrying at least two pronouns / helper verbs ("WHAT IS IT?", "DO NOT
---     ENTER").  It gets sentence case: common English words lowercase, the
---     rest Title-case, and the sentence's first letter capitalised.
+--     ENTER") or by its mark at the end ("TEACH WHICH MOVE?").  It gets
+--     sentence case: common English words lowercase, the rest Title-case (a
+--     name, most likely), and the sentence's first letter capitalised.
 --
 -- Sentences are found on the WHOLE string, so a sentence that continues onto
 -- the next row never gets a stray capital at the start of that row.
@@ -56,12 +57,16 @@ end
 -- kept in capitals, matched on the letters of the word only
 local ABBREV = wordSet([[TM HM PKMN PK MN HP PP PC ID OK KO TV LV ATK DEF SPD SPC
   SPCL SP HQ UFO CD DJ SS GS GB GBA GBC BP NPC VS IQ ROM RAM CPU EV IV OT
-  II III VI VII VIII IX XI XII USA UK EXP PSN PAR SLP BRN FRZ FNT]], "%u+")
+  II III VI VII VIII IX XI XII USA UK EXP PSN PAR SLP BRN FRZ FNT WFC GTS DS
+  DNA BGM EXPN IR RSVP HOF GPS QR BW WCS VIP DW]], "%u+")
 
 -- joining words: lowercase inside a NAME run ("Hall of Fame") unless they
 -- open a sentence, a row or a menu column
 local MINOR = wordSet([[A AN THE AND OR NOR BUT OF IN ON AT TO BY FOR FROM WITH
   AS VS INTO ONTO UPON]])
+
+-- words an arm knows to be no words (Black and White's ruins speak in a cipher)
+D.KEEP = {}
 
 -- what makes an ALL-CAPS run a sentence rather than a name
 local PROSE = wordSet([[I I'M I'LL I'VE I'D YOU YOU'RE YOUR YOURS YOU'LL YOU'VE
@@ -95,6 +100,30 @@ local STOP = wordSet([[A AN THE AND OR NOR BUT SO YET IF THEN THAN AS AT BY FOR
   TWO THREE MANY LITTLE BIG NEW OLD STILL ALREADY ENOUGH LET LET'S KNOW THINK
   WANT SEE SAY SAID TELL TOLD MAKE MADE TAKE TOOK GIVE GAVE USE USED]])
 
+-- lowercased inside a sentence as well: the plain words of questions and menus
+-- ("TEACH WHICH MOVE?").  Left out on purpose: whatever is a name somewhere
+-- (CUT, FLY, TRAINER, EGG, BATTLE TOWER).
+local COMMON = wordSet([[MOVE MOVES ITEM ITEMS NAME NAMES NICKNAME NICKNAMES
+  GAME GAMES TEACH FORGET LEARN RELEARN REMEMBER DELETE ERASE REMOVE RELEASE
+  DEPOSIT WITHDRAW TOSS THROW BUY SELL SWITCH CHANGE CHOOSE SELECT CHECK
+  CONTINUE START BEGIN END QUIT CANCEL EXIT CLOSE OPEN RESTART RESET ENABLE
+  DISABLE TRY ANYWAY TURN POWER SAVING SAVED LOADING LOAD FILE DATA BOX PARTY
+  TEAM SLOT PAGE LIST MONEY COINS NUMBER LEVEL TYPE BINDINGS PARAMS PROFILE
+  RENAME PLAYER TIME TIMES DAY DAYS HOUR HOURS FIRST SECOND LAST NEXT PREVIOUS
+  ANOTHER ENTER LEAVE RETURN TRADE WORK FOUND FULL EMPTY READY SURE LONGER
+  EVOLVE EVOLVING HOLD HELD HOLDING PUT KEEP LOSE LOST WIN WON PLAY PLAYING MAP
+  MENU MAIN TITLE SCREEN SETTINGS OPTIONS DEFAULT DEFAULTS SOUND MUSIC BUTTON
+  PRESS KEY MOD MODS WARNING ERROR FAILED DOWNLOAD UPDATE INSTALL CONNECT
+  CONNECTED LINK ASK ANSWER QUESTION SWAP VIDEO VIDEOS RECORDS MESSAGE CODE
+  FRIEND FRIENDS GROUP MEMBER MEMBERS COMPLETE WILD FOE ENEMY HIT MISS
+  HEARTILY CONGRATULATE US SOMEWHERE DETAILS WANTED PERFECTION WRITE READ SEND RECEIVE ACCEPT REFUSE ALLOW OVERWRITE COPY]])
+
+-- one of these alone in capitals, in the middle of a sentence, is only said
+-- louder: "This is NOT my day!"
+local LOUD = wordSet([[NOT CANNOT NEVER ALWAYS EVERY ANY MUST ONLY VERY SO REALLY
+  IS ARE WAS WERE DO DOES DID DON'T CAN'T WON'T YOU YOUR THE THIS THAT MY AND
+  OR BOTH MOST TOO]])
+
 -- a period after one of these is not the end of a sentence
 local DOTTED = wordSet("PROF MR MRS MS DR MT LT CO ST JR SR VS NO DEPT INC VOL", "%u+")
 
@@ -104,9 +133,12 @@ local SPECIAL = {
   ["POKéGEAR"] = "PokéGear",
   ["MCDONALD"] = "McDonald",
   ["TM/HM"] = "TM/HM",
+  ["QOL"] = "QoL",
 }
 
-D.ABBREV, D.STOP, D.SPECIAL, D.MINOR, D.PROSE = ABBREV, STOP, SPECIAL, MINOR, PROSE
+D.ABBREV, D.STOP, D.SPECIAL, D.MINOR, D.PROSE, D.COMMON = ABBREV, STOP, SPECIAL, MINOR, PROSE, COMMON
+
+local CURVED = "\226\128\153"
 
 local function isUpperByte(b) return b >= 65 and b <= 90 end
 local function isLowerByte(b) return b >= 97 and b <= 122 end
@@ -179,7 +211,7 @@ local function classify(word)
   local key = keyOf(stem)
   local letters = key:gsub("'", "")
   if #letters <= 1 then return "keep" end
-  if ABBREV[letters] then return "keep" end
+  if ABBREV[letters] or D.KEEP[letters] then return "keep" end
   return "caps"
 end
 
@@ -209,6 +241,8 @@ end
 -- spelling and whether it came out lowercase.
 local function convertCaps(word, lower)
   local stem, tail = splitTail(word)
+  -- (Black and White write POK\195\137MON with a capital \195\137)
+  stem = stem:gsub("([%a\169])\195\137", "%1\195\169")
   local special = SPECIAL[stem]
   if special then return special .. tail, false end
   local plural = pluralAbbrev(stem)
@@ -351,6 +385,42 @@ local function markRuns(tokens)
   close()
 end
 
+-- Mark the sentences that are in capitals from their first word to their end:
+-- a question ("TEACH WHICH MOVE?"), or three words and more with one of them a
+-- word only sentences have ("SAVING... DON'T TURN OFF THE POWER.").  A name at
+-- the end of a normal sentence ("Fly to PALLET TOWN?") is none of that, and
+-- neither is a menu label, which has no mark after it.
+local function markSentences(tokens)
+  local words, mixed, spaces, last = {}, false, 0, nil
+  local function close(mark)
+    local common = false
+    for _, t in ipairs(words) do
+      if STOP[keyOf(splitTail(t.s))] then common = true end
+    end
+    if mark and not mixed and (mark == "?" and #words >= 2 or #words >= 3 and common) then
+      for _, t in ipairs(words) do t.sentence = true end
+    end
+    words, mixed = {}, false
+  end
+  for _, t in ipairs(tokens) do
+    if t.kind == "word" then
+      if t.class == "mixed" then mixed = true else words[#words + 1] = t end
+      last, spaces = keyOf(t.s):gsub("'", ""), 0
+    elseif t.kind == "sep" then
+      local c = t.s
+      if c == "?" or c == "!" then close(c)
+      elseif c == "." then
+        if not (last and (DOTTED[last] or #last == 1)) then close(c) end
+      elseif c == ":" or c == "\f" then close()
+      elseif c == " " then
+        spaces = spaces + 1
+        if spaces == 2 then close() end    -- a menu column
+      end
+      if c ~= " " then spaces = 0 end
+    end
+  end
+end
+
 -- The whole pass.  Returns the converted string; never errors on odd input.
 --
 -- Running it twice is harmless: a word it already converted carries a
@@ -364,8 +434,16 @@ function D.convert(text)
   -- the Braille pages are a cipher drawn from capitals; re-casing them
   -- would change what they spell
   if text:find("BRAILLE", 1, true) then return text end
+  -- HeartGold and SoulSilver print a curved apostrophe.  The rules know the
+  -- straight one; each gets its own shape back at the end.
+  if text:find(CURVED, 1, true) and not text:find("'", 1, true) then
+    return (D.convert((text:gsub(CURVED, "'"))):gsub("'", CURVED))
+  end
   local tokens = tokenize(text)
   markRuns(tokens)
+  markSentences(tokens)
+  -- the last word of a label is no joining word: "SOUND ON", like "SOUND OFF"
+  local ending = tokens[#tokens]
   local out = {}
   local sentenceStart, phraseStart = true, true
   local lastWordKey = nil
@@ -380,12 +458,14 @@ function D.convert(text)
         local run = t.run
         local key = keyOf(splitTail(t.macro and s:sub(2) or s))
         local lower
-        if run.prose then
-          lower = STOP[key] == true
+        if run.prose or t.sentence then
+          lower = STOP[key] == true or COMMON[key] == true
+        elseif #run.words == 1 and lastMixed and LOUD[key] then
+          lower = true
         else
           -- a joining word is lowercase unless it opens a sentence, a row
           -- or a menu column: "HALL OF FAME", "the OF course", "THE END"
-          lower = MINOR[key] == true and not phraseStart
+          lower = MINOR[key] == true and not phraseStart and t ~= ending
         end
         local converted, lowered
         if t.macro then
@@ -396,10 +476,13 @@ function D.convert(text)
         end
         if lowered and sentenceStart then converted = capitalizeFirst(converted) end
         s = converted
-      elseif t.class == "keep" and t.run and t.run.prose and #t.run.words > 1
+      elseif t.class == "keep" and t.run and (t.run.prose or t.sentence) and #t.run.words > 1
           and s == "A" then
         -- the article inside an ALL-CAPS sentence: "HAVE A LOOK" -> "have a look"
         s = sentenceStart and "A" or "a"
+      elseif t.class == "mixed" then
+        -- a name somebody typed, and the game's own 'S after it
+        s = s:gsub("'S$", "'s")
       end
       out[#out + 1] = s
       lastWordKey = keyOf(t.s)

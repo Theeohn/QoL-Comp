@@ -92,6 +92,23 @@ function C.refresh(n)
       C.try("enable." .. h.key, h.fn)
     end
   end
+  C.look()
+end
+
+-- Run fn(value) whenever option `key` has changed, and once at the start: for
+-- a setting that lives in the engine's own data (BIGGER BAG's row count).
+local watchers = {}
+function C.watch(key, fn)
+  watchers[#watchers + 1] = { key = key, fn = fn }
+end
+function C.look()
+  for _, w in ipairs(watchers) do
+    local v = C.opt(w.key)
+    if v ~= w.last then
+      w.last = v
+      C.try("watch." .. w.key, w.fn, v)
+    end
+  end
 end
 
 -- Run fn once, the first time option `key` is on (now or later).  For a
@@ -181,6 +198,12 @@ function C.after(fn, x, y, ...)
   return ...
 end
 
+-- fn sees the results, which are returned untouched: C.with(fn, orig(...))
+function C.with(fn, ...)
+  fn(...)
+  return ...
+end
+
 -- after a pcall of orig: put tbl[name] back, re-raise a failure, else
 -- return the results untouched
 --   return C.restore(tbl, name, live, pcall(orig, ...))
@@ -193,6 +216,8 @@ end
 local ORIG = "__qol_comp_orig_"
 
 -- wrap tbl[name] with fn(orig, ...).  Returns true when installed.
+local patched = {}
+
 function C.patch(tbl, name, fn)
   if type(tbl) ~= "table" then return false end
   local key = ORIG .. name
@@ -202,8 +227,25 @@ function C.patch(tbl, name, fn)
     if type(orig) ~= "function" then return false end
     rawset(tbl, key, orig)
   end
-  tbl[name] = function(...) return fn(orig, ...) end
+  local wrapper = function(...) return fn(orig, ...) end
+  tbl[name] = wrapper
+  patched[#patched + 1] = { tbl = tbl, name = name, orig = orig, wrapper = wrapper }
   return true
+end
+
+-- Everything this mod wrapped, put back (HeartGold and SoulSilver start afresh
+-- with the mods of the moment, in the same run of the program).  A function some
+-- other mod has wrapped since keeps our wrapper under it.
+function C.unpatch()
+  for i = #patched, 1, -1 do
+    local p = patched[i]
+    if p.tbl[p.name] == p.wrapper or p.tbl[p.name] == p.orig then
+      p.tbl[p.name] = p.orig
+      rawset(p.tbl, ORIG .. p.name, nil)
+    end
+    patched[i] = nil
+  end
+  C.dropToggles()
 end
 
 -- the untouched engine function behind a patch (or the live one)
@@ -226,7 +268,11 @@ local toggled = {}
 
 function C.togglePatch(tbl, name, key, fn)
   if type(tbl) ~= "table" or type(tbl[name]) ~= "function" then return false end
-  toggled[#toggled + 1] = { tbl = tbl, name = name, key = key, fn = fn, on = false }
+  local function own(orig, ...)
+    if not C.on(key) then return orig(...) end
+    return fn(orig, ...)
+  end
+  toggled[#toggled + 1] = { tbl = tbl, name = name, key = key, fn = own, on = false }
   return true
 end
 
@@ -236,20 +282,27 @@ function C.syncToggles()
     local want = C.on(t.key)
     if want ~= t.on then
       if want then
-        if C.patch(t.tbl, t.name, t.fn) then
+        if t.installed and t.tbl[t.name] ~= C.original(t.tbl, t.name) then
+          -- ours is still there, under another mod's wrapper
+          t.on = true
+        elseif C.patch(t.tbl, t.name, t.fn) then
           t.installed = t.tbl[t.name]
           t.on = true
         end
-      elseif t.tbl[t.name] == t.installed then
-        t.tbl[t.name] = C.original(t.tbl, t.name)
-        t.installed = nil
-        t.on = false
       else
-        -- someone else is on top of ours; leave it alone
+        -- (with someone else's wrapper over ours it stays, and passes on)
+        if t.tbl[t.name] == t.installed then
+          t.tbl[t.name] = C.original(t.tbl, t.name)
+          t.installed = nil
+        end
         t.on = false
       end
     end
   end
+end
+
+function C.dropToggles()
+  for i = #toggled, 1, -1 do toggled[i] = nil end
 end
 
 C._toggled = toggled

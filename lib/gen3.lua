@@ -1275,8 +1275,9 @@ function G.install(mod)
   -- it); the pocket ROW counts stay the cart's -- see README
   if ItemsData and ItemsData.slotMax then
     C.patch(ItemsData, "slotMax", function(orig, pocket)
-      local n = tonumber(orig(pocket)) or 99
-      return math.max(n, 999)
+      local n = orig(pocket)
+      if not C.on("bigger_bag") then return n end
+      return math.max(tonumber(n) or 99, 999)
     end)
   end
 
@@ -1293,7 +1294,6 @@ function G.install(mod)
   -- player turns around, so the next step does not walk straight back into the
   -- counter.
   local nurse = nil
-  local Flags = req("src.core.game3.scripting.flags")
   local CtxM = req("src.core.game3.scripting.ctx")
   local VAR_RESULT = (CtxM and CtxM.VAR_RESULT) or 0x800D
   local WAITS = { waitmessage = true, waitbuttonpress = true }
@@ -1305,7 +1305,7 @@ function G.install(mod)
   end
 
   mod.events:on("script.started", function(ev)
-    local mode = C.opt("fast_pokecenter")
+    local mode = K.nurseMode()
     nurse = nil
     if mode ~= "fast" and mode ~= "now" then return end
     local ctx = ev and ev.ctx
@@ -1490,16 +1490,14 @@ function G.install(mod)
     end)
   end
 
-  -- ---------------------------------------------- always on
-
-  -- SELECT quick switch on the field party menu: SELECT starts the move,
+  -- SELECT SWITCH on the field party menu: SELECT starts the move,
   -- SELECT (or A) on the second mon swaps them, B cancels
   local PartyMenu = req("src.ui.game3.party_menu")
   if PartyMenu then
     C.patch(PartyMenu, "handleInput", function(orig, input, ...)
       local plain = input and not PartyMenu._battle and not PartyMenu._item
         and not PartyMenu._onChoose and not PartyMenu._onSelect
-      if plain and input:wasPressed("select") and not K.woobOS() then
+      if plain and input:wasPressed("select") and K.selectSwitch() then
         local party = (PartyMenu._session and PartyMenu._session.party)
           or (session() and session().party) or {}
         if PartyMenu.mode == "list" and #party > 1 and (PartyMenu.cursor or 7) <= #party then
@@ -1526,7 +1524,7 @@ function G.install(mod)
     end)
   end
 
-  -- IN BAG, Ruby and Sapphire only.
+  -- SHOP BAG COUNT, Ruby and Sapphire only on the GBA.
   --
   -- Emerald, FireRed and LeafGreen show how many of an item you own while you
   -- choose how many to buy.  Ruby and Sapphire never got that box, so it is
@@ -1558,7 +1556,7 @@ function G.install(mod)
     local function inBag()
       -- _nativeShopPolicy is the Ruby / Sapphire shop's own skin; decorations
       -- are never bought by the number, so they never reach "qty"
-      if ShopMenu.open and ShopMenu._rse and ShopMenu._nativeShopPolicy
+      if C.on("shop_count") and ShopMenu.open and ShopMenu._rse and ShopMenu._nativeShopPolicy
           and ShopMenu.state == "qty" then
         C.draw("in_bag.rs", drawInBag)
       end

@@ -571,7 +571,7 @@ function G.install(mod)
   -- straight back into her.
   local nurse = nil
   C.patch(OW, "nurseHeal", function(orig, self, onDone, npc)
-    local mode = C.opt("fast_pokecenter")
+    local mode = K.nurseMode()
     if (mode ~= "fast" and mode ~= "now")
         or (self.map and self.map.id == "PEWTER_POKECENTER" and self.pikachuPewterSleepScene) then
       nurse = nil
@@ -732,12 +732,10 @@ function G.install(mod)
     end)
   end
 
-  -- ---------------------------------------------- always on
-
   -- CAUGHT ICON: Gen 1 draws the owned ball when asked to
   mod.hooks:wrap("battle.caught_marker_visible", function(next, battle)
-    next(battle)
-    return true
+    local shown = next(battle)
+    return C.on("caught_icon") or shown
   end)
 
   G.installChooseLead(mod)
@@ -816,7 +814,7 @@ end
 
 function G.installExpBar(BattleState, PartyMenu)
   local function battleBar(self, slide)
-    if (slide == nil or slide == 0) and self.player and self.player.mon
+    if C.on("exp_bar") and (slide == nil or slide == 0) and self.player and self.player.mon
         and not (self.safari or self.demo or self.showPlayerBack) then
       C.draw("exp_bar.battle", drawBattleExp, self)
     end
@@ -825,7 +823,7 @@ function G.installExpBar(BattleState, PartyMenu)
     return C.after(battleBar, self, slide, orig(self, slide, ...))
   end)
   local function partyBars(self)
-    if self.tmhm or self.evoStone then return end
+    if self.tmhm or self.evoStone or not C.on("exp_bar") then return end
     C.draw("exp_bar.party", drawPartyExp, self, PartyMenu)
   end
   C.patch(PartyMenu, "draw", function(orig, self, ...)
@@ -848,7 +846,7 @@ function G.installPartySelect(PartyMenu)
         self.blink = 0
         return
       end
-      if input:wasPressed("select") and #party > 1 and not K.woobOS() then
+      if input:wasPressed("select") and #party > 1 and K.selectSwitch() then
         if not self.swapFrom then
           self.swapFrom = self.index
           C.try("sfx.party_select", playSfx, self.game.data, "Press_AB")
@@ -922,7 +920,7 @@ function G.installShopCount(ListMenu, Font)
     end
     nMoved = 0
     if not ok then error((...), 0) end
-    if self.money and self.dialogue then
+    if self.money and self.dialogue and C.on("shop_count") then
       C.draw("shop_count.gen1", drawBagCount, self)
     end
     return ...
@@ -1010,28 +1008,7 @@ local function pocketRows(game, pocket, cancelLabel)
 end
 
 function G.installBag(mod, ListMenu)
-  -- BIGGER BAG: a 255-row item pocket (the engine's own bagSize rule) and
-  -- 999 to a stack (bag999.lua)
-  local Bag = require("src.inventory.Bag")
-  local okLoad, Fresh = pcall(function()
-    local src = assert(mod:read("lib/bag999.lua"))
-    return assert(load(src, "=qol_comp/lib/bag999"))()
-  end)
-  if okLoad and type(Fresh) == "table" then
-    for k, v in pairs(Fresh) do
-      if type(v) == "function" then Bag[k] = v end
-    end
-  else
-    C.warnOnce("bag999", Fresh)
-  end
-  mod.events:on("game.ready", function(ev)
-    local game = ev and ev.game
-    local d = game and game.data
-    if d then
-      d.constants = d.constants or {}
-      if (tonumber(d.constants.bagSize) or 20) < 255 then d.constants.bagSize = 255 end
-    end
-  end)
+  K.installBiggerBag(mod)
 
   local hasGen2 = G.detectGen2(mod)
   if not hasGen2 then return end
@@ -1040,7 +1017,7 @@ function G.installBag(mod, ListMenu)
   local Font = require("src.render.Font")
   C.patch(BagMenu, "new", function(orig, game, opts)
     local list = orig(game, opts)
-    if type(list) ~= "table" then return list end
+    if type(list) ~= "table" or not C.on("gen2_bag") then return list end
     local cancelLabel
     for _, it in ipairs(list.items or {}) do if it.cancel then cancelLabel = it.label end end
     -- The list is handed back whole, and turns into one pocket the first time
@@ -1068,7 +1045,7 @@ function G.installBag(mod, ListMenu)
       local a, b = l.items[l.swapIndex], l.items[l.index]
       l.swapIndex = nil
       if a and b and a ~= b and a.orderIndex and b.orderIndex then
-        Bag.swap(game.save, a.orderIndex, b.orderIndex, game.data)
+        require("src.inventory.Bag").swap(game.save, a.orderIndex, b.orderIndex, game.data)
         C.try("sfx.bag_swap", playSfx, game.data, "Swap")
       end
       rebuild()
