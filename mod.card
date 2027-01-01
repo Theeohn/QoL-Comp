@@ -31,6 +31,7 @@ return {
       "KEEP TMS: TMs are never used up",
       "L is A (Gen 1/2 only): OFF / ON -- L (left bumper, Q, or a new L on the touch screen) also presses A, as the GBA games can do by themselves",
       "LOW HP BEEP: ON (BEEPS) / OFF (MUTED)",
+      "QUEST RECAP (FireRed / LeafGreen only): OFF (skips \"Previously on your quest\" after Continue) / ON -- the normal game, the recap plays",
       "RELEARN MOVES: a RELEARN row in the party submenu",
       "REMATCH: OFF / ON (NORMAL) / ON (TRAINING) -- rematch any trainer you've beaten; TRAINING scales them to your progress",
       "RENAME: a RENAME row in the party submenu and in the PC's per-Pokemon menu (Name Rater rules: empty keyboard, an empty answer keeps the name, and the game says which happened); while on, no nickname question when a Pokemon is caught, given, won in the Bug-Catching Contest or hatched",

@@ -122,6 +122,9 @@ V.SCHEMA = {
   -- ON (BEEPS) is the normal game
   { key = "low_hp_beep", label = "LOW HP BEEP", type = "choice", default = "mute",
     choices = { { "ON (BEEPS)", "on" }, { "OFF (MUTED)", "mute" } } },
+  -- FireRed / LeafGreen only: "Previously on your quest..." after Continue.
+  -- OFF, as it ships, skips it; ON is the normal game
+  { key = "quest_recap", label = "QUEST RECAP", type = "toggle", default = false },
   { key = "relearn_moves", label = "RELEARN MOVES", type = "toggle", default = true },
   { key = "rematch", label = "REMATCH", type = "choice", default = "normal",
     choices = { { "OFF", "off" }, { "NORMAL", "normal" }, { "TRAINING", "training" } } },
@@ -134,11 +137,20 @@ V.SCHEMA = {
     choices = { { "OFF", "off" }, { "NORMAL", "normal" }, { "FAST", "fast" } } },
 }
 
--- rows that only one kind of screen has
-local ONLY = { center_camera = "gb", l_is_a = "gb", full_screen_menus = "gba" }
+-- is this boot FireRed or LeafGreen?
+local function frlg()
+  if V.generation ~= 3 then return false end
+  local ok, GameVersion = pcall(require, "src.core.GameVersion")
+  local id = ok and GameVersion and type(GameVersion.get) == "function" and GameVersion.get()
+  return id == "firered" or id == "leafgreen"
+end
+
+-- rows that only some of the games have
+local ONLY = { center_camera = "gb", l_is_a = "gb", full_screen_menus = "gba", quest_recap = "frlg" }
+local HERE = { gb = V.generation ~= 3, gba = V.generation == 3, frlg = frlg() }
 for i = #V.SCHEMA, 1, -1 do
   local only = ONLY[V.SCHEMA[i].key]
-  if (only == "gb" and V.generation == 3) or (only == "gba" and V.generation ~= 3) then
+  if only and not HERE[only] then
     table.remove(V.SCHEMA, i)
   end
 end
@@ -223,11 +235,11 @@ end
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "1.7.8"
+mod.exports.version = "1.7.9"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 -- HM BADGES: does this field move ("SURF", "FLY", ...) need its Badge right
--- now?  false while the toggle is OFF.  Free Roam 2.0.0 and up asks this.
+-- now?  false while the toggle is OFF.  Free Roam 1.9.9 and up asks this.
 mod.exports.hmBadges = function(move) return not V.common.badgeless(move) end
 mod.exports._internal = {
   core = C, decap = V.decap, common = V.common, startmenu = V.startmenu,

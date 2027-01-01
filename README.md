@@ -19,10 +19,10 @@ straight back.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-1.7.8.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-1.7.9.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-1.7.8.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-1.7.9.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -71,6 +71,7 @@ you have already set.
 | `KEEP TMS` | OFF / ON | ON | TMs aren't used up when you teach them. |
 | `L is A` | OFF / ON | OFF | *Gen 1/2 only.* ON: the L button also presses A, as the GBA games can do by themselves. See below. |
 | `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) | OFF (MUTED) silences the low-HP alarm. ON (BEEPS) is the normal game. |
+| `QUEST RECAP` | OFF / ON | OFF | *FireRed / LeafGreen only.* OFF skips "Previously on your quest…" after Continue, so you're straight back in the game. ON is the normal game: the recap plays. The game keeps recording either way, so once it's on, the recap shows the next time you load. |
 | `RELEARN MOVES` | OFF / ON | ON | Adds a RELEARN row to the party menu. |
 | `REMATCH` | OFF / ON (NORMAL) / ON (TRAINING) | NORMAL | Rematch any trainer you've beaten. TRAINING scales their team to your progress. |
 | `RENAME` | OFF / ON | ON | Adds a RENAME row to the party menu and the PC, and stops the "give a nickname?" question when you catch, receive or hatch a Pokémon. |

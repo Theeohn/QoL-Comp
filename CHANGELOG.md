@@ -3,6 +3,15 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [1.7.9] - 2026-12-31
+
+### Added
+- QUEST RECAP (OFF / ON, off by default), on FireRed and LeafGreen only. Off, the
+  replay after Continue of what you did before you saved ("Previously on your
+  quest...") is skipped and you're straight back in the game. ON is the normal
+  game: the recap plays. The game keeps recording either way, so once it's on the
+  next save you load shows the recap as usual.
+
 ## [1.7.8] - 2026-12-31
 
 ### Added
@@ -25,7 +34,7 @@ Version headings match `manifest.json`'s `version`.
   Roam. Badges keep everything else they do: obedience, stat boosts in battle,
   and the guards who ask to see them.
 - For other mods: `exports.hmBadges(move)`, false while no Badge is needed. Free
-  Roam 2.0.0 and up follows it.
+  Roam 1.9.9 and up follows it.
 
 ### Fixed
 - Red, Blue and Yellow: with FIELD MOVES on, a Pokemon that knew Cut, Fly, Surf,
