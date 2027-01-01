@@ -3,6 +3,40 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [2.0.0] - 2026-12-31
+
+### Added
+- HeartGold and SoulSilver. CHOOSE PKMN, DECAPITALIZATION, EXP SHARE, FAST
+  POKECENTER, FIELD MOVES, HM BADGES, FORGET HMS, HIDDEN ITEM SHINE, KEEP TMS, LOW
+  HP BEEP, RELEARN MOVES, REMATCH, RENAME, SCROLLING and SELECT SWITCH work there,
+  and the QOL COMP row is in their OPTIONS as well. SELECT SWITCH also works in
+  the PC's MOVE POKEMON. REMATCH lets the Gym Leaders agree on any day, at any hour.
+- SAFARI DAYS and VOLTORB FLIP, for HeartGold and SoulSilver only, on by default:
+  what you place in the Safari Zone attracts Pokemon as if it had been there the
+  longest, and losing a round no longer drops your level.
+- Black and White. CHOOSE PKMN, DECAPITALIZATION, EXP SHARE, FAST POKECENTER, FIELD
+  MOVES, FORGET HMS, HIDDEN ITEM SHINE, LOW HP BEEP, RELEARN MOVES, REMATCH, RENAME,
+  SCROLLING, SELECT SWITCH and TOGGLE RUN, and the QOL COMP row. REMATCH includes the
+  Gym Leaders.
+- CITY STAYS (on by default) and SEASON (REAL by default), for Black and White only:
+  nobody moves out of Black City and White Forest, and you can pick the season.
+- REPEL PROMPT (OFF / ON, on by default), on every game: when a Repel wears off
+  you're asked if you want to use another one.
+
+### Changed
+- L is A is on every game now, and on by default. It was for Red to Crystal, and off.
+- Works with WoobOS 2.0.0 on all 15 games. On WoobOS's screens L only turns the page,
+  and FAST POKECENTER stands down while WoobOS's Poke Center setting is on, on every
+  game.
+- What used to be always on has toggles now, all on by default: BIGGER BAG,
+  CAUGHT ICON, EXP BAR, GEN 2 BAG, SELECT SWITCH and SHOP BAG COUNT. Each is
+  listed only in the games where it does something.
+- DECAPITALIZATION writes a question or a sentence in capitals as a sentence:
+  "TEACH WHICH MOVE?" is "Teach which move?" (it was "Teach Which Move?"). A word
+  that is only stressed follows its sentence: "This is NOT my day!" is "This is
+  not my day!". WFC, DS, GTS, DNA, BGM, IR and EXPN keep their capitals, and a label
+  that ends in ON reads "On", like "Off".
+
 ## [1.7.9] - 2026-12-31
 
 ### Added
