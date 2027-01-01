@@ -842,6 +842,26 @@ end
 
 G._hudFrame = function() return hudFrame end
 
+-- ------------------------------------------------------------ QUEST RECAP
+--
+-- FireRed and LeafGreen only.  Continue asks the Quest Log for a replay of what
+-- you did before you saved ("Previously on your quest...") and plays it before
+-- you're back on the field.  With the toggle off it is told there is none, as a
+-- save with nothing recorded yet tells it, so the game goes straight to the
+-- field by its own way.  The game goes on recording either way: turned on
+-- again, the next Continue shows the recap.
+
+function G.installQuestRecap()
+  local id = versionId()
+  if id ~= "firered" and id ~= "leafgreen" then return end
+  local QuestLog = req("src.ui.game3.quest_log")
+  if not (QuestLog and type(QuestLog.begin) == "function") then return end
+  C.patch(QuestLog, "begin", function(orig, ...)
+    if C.opt("quest_recap") == false then return nil end
+    return orig(...)
+  end)
+end
+
 -- ------------------------------------------------------------ FULL SCREEN MENUS
 --
 -- Adapted from Panduino's Gen3-Full-Height-Menus (render.compose): when a
@@ -1029,6 +1049,7 @@ function G.install(mod)
   G.installScreenInput(mod)
   C.try("full_screen_menus.install", G.installFullScreenMenus, mod)
   C.try("longvalues.install", G.installLongValues)
+  C.try("quest_recap.install", G.installQuestRecap)
 
   -- DECAPITALIZATION.
   --
