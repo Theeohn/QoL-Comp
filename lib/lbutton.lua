@@ -1,14 +1,10 @@
--- QoL Comp / lbutton: "L is A", for every game.
+-- QoL Comp / lbutton: "L is A", for every game but the GBA ones.
 --
--- The GBA games, HeartGold and SoulSilver have this in their own OPTIONS (BUTTON
--- MODE): L is still L, and presses A as well.  This is the same for the games that
--- have no such option, and saves setting it in those that do, by the engine's own
--- means for it (Input:setButtonAlias).
+-- Ruby to LeafGreen have this in their own OPTIONS (BUTTON MODE: L=A), so the
+-- toggle isn't there and nothing here runs: L is still L, and presses A as well.
 --
--- From Ruby on L is a button of the game, and the alias is all there is to do
--- (installLater).  On the GBA games a BUTTON MODE of LR stands: there the player has
--- asked for L to turn pages.  In FireRed and LeafGreen L no longer opens HELP while
--- this is on, as with their own L=A; R still does.
+-- From HeartGold on L is a button of the game, and the engine's own alias
+-- (Input:setButtonAlias) is all there is to do (installLater).
 --
 -- Red to Crystal never had an L.  There it is the left bumper of a controller (LB, L1), the keyboard's L (Q), and an L on
 -- the touch screen, where the Game Boy games have none.  The recomp has SPEED - on
@@ -28,9 +24,12 @@ local GameVersion, Input, Touch, Map
 
 -- The input code is one for all games and outlives a boot, so a game that this
 -- mod isn't for has to find it the way it was
--- (and WoobOS's screens turn their pages, pockets and Boxes with L: there it is
--- only that, or one press would do two things)
-local function presses(game) return not V.common.woobScreen(game or V.game) end
+-- (and WoobOS's screens turn their pages, pockets and Boxes with L, as OmniUI's
+-- bag, PC and Pokedex do: there it is only that, or one press would do two things)
+local function presses(game)
+  if V.compat and V.compat.omniPaging(game or V.game) then return false end
+  return not V.common.woobScreen(game or V.game)
+end
 
 local function on()
   if not C.on("l_is_a") then return false end
@@ -131,33 +130,10 @@ function M.sync(game)
   touchSync()
 end
 
--- ------- Ruby to White
-
-local function lrMode(session)
-  local Options = C.engine("src.core.game3.options")
-  return Options ~= nil and type(Options.lrMode) == "function" and type(session) == "table"
-    and Options.lrMode(session) == true
-end
+-- ------- HeartGold to White
 
 local function installLater()
   if not Input then return end
-  if V.generation == 3 then
-    local Game3, Help = C.engine("src.core.Game3"), C.engine("src.ui.game3.help_system")
-    -- the game sets the alias itself every frame, by its BUTTON MODE
-    C.patch(Game3, "_aliasLA", function(orig, self, ...)
-      return C.after(function()
-        if not (on() and self.input and self.input.setButtonAlias) then return end
-        if not presses(self) then self.input:setButtonAlias("l", nil)
-        elseif not lrMode(self.session) then self.input:setButtonAlias("l", "a") end
-      end, nil, nil, orig(self, ...))
-    end)
-    C.patch(Help, "update", function(orig, game, ...)
-      local input = game and game.input
-      if not Help.open and on() and input and input:wasPressed("l") and not input:wasPressed("r") then return false end
-      return orig(game, ...)
-    end)
-    return
-  end
   local mine = false
   C.onFrame(function(game)
     local want = on() and presses(game)
@@ -168,11 +144,12 @@ local function installLater()
 end
 
 function M.install()
+  if V.generation == 3 then return end
   GameVersion = C.engine("src.core.GameVersion")
   Input = C.engine("src.core.Input")
   Touch = C.engine("src.core.TouchControls")
   Map = C.engine("src.core.GamepadMap")
-  if V.generation >= 3 then return installLater() end
+  if V.generation > 3 then return installLater() end
 
   if Input then
     C.patch(Input, "applyBindings", function(orig, self, ...)

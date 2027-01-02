@@ -208,6 +208,7 @@ local function open3(game, spec)
   end
   function layer.update() end
   function layer.draw()
+    if V.compat and V.compat.pageShown() then return end
     local g = love.graphics
     g.setColor(1, 1, 1, 1)
     g.rectangle("fill", 0, 0, 240, 160)

@@ -887,6 +887,9 @@ end
 function G.fullScreenMenuUp()
   local Stack = req("src.ui.game3.stack")
   local top = Stack and Stack.top and Stack.top()
+  -- OmniUI draws its own menus over the window, and WoobOS its screens (some
+  -- with the field showing through): neither is to be scaled or blacked out
+  if V.compat and (V.compat.omniOn() or V.compat.woobLayer(top)) then return false end
   if type(top) == "table" and top.isMenu == true and not OVERLAY_MENUS[top.id]
       and top.hideBelow ~= false then
     return true

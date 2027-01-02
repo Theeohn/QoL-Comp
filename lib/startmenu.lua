@@ -53,6 +53,15 @@ local function isMods(key, label)
   return k == "MODS" or l == "MODS"
 end
 
+-- Rows that can be moved but never hidden: MODS, and with WoobOS installed
+-- SAVE too (a hidden one leaves no way to save from its START menus).
+local function isPinned(key, label)
+  if isMods(key, label) then return true end
+  local k = tostring(key or ""):upper()
+  if k ~= "SAVE" and k ~= "REST_FRONTIER" and fold(label) ~= "SAVE" then return false end
+  return V.common ~= nil and V.common.woobOS()
+end
+
 local function split(s)
   local out = {}
   for part in tostring(s or ""):gmatch("[^,]+") do out[#out + 1] = part end
@@ -253,7 +262,7 @@ function M.apply(items)
   local out = {}
   for _, r in ipairs(rows) do
     local k = r.key
-    if not (k and s.hidden[k]) or isMods(k, r.item.label) then out[#out + 1] = r.item end
+    if not (k and s.hidden[k]) or isPinned(k, r.item.label) then out[#out + 1] = r.item end
   end
   if #out == 0 then return items end
   return out
@@ -294,14 +303,14 @@ function M.openEditor(game)
       local s = load()
       local out = {}
       for _, row in ipairs(orderedKnown()) do
-        local hidden = s.hidden[row.key] and not isMods(row.key, row.label)
+        local hidden = s.hidden[row.key] and not isPinned(row.key, row.label)
         out[#out + 1] = {
           label = row.label,
           right = hidden and "HIDDEN" or nil,
           key = row.key,
           onSelect = function(scr, i)
             local options = { "MOVE" }
-            if not isMods(row.key, row.label) then
+            if not isPinned(row.key, row.label) then
               options[2] = hidden and "SHOW" or "HIDE"
             end
             scr:ask(options, function(choice)

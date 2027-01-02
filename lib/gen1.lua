@@ -96,10 +96,13 @@ end
 
 function A.isEgg() return false end
 
-function A.rowIsCancel(row) return type(row) == "table" and row.action == "cancel" end
+-- (WoobOS asks for rows with its own list: the same actions, in capitals)
+local function actionOf(row) return type(row.action) == "string" and row.action:lower() or nil end
+
+function A.rowIsCancel(row) return type(row) == "table" and actionOf(row) == "cancel" end
 
 function A.rowIsFieldMove(row)
-  return type(row) == "table" and (FIELD_ACTIONS[row.action] == true
+  return type(row) == "table" and (row.fieldMove == true or FIELD_ACTIONS[actionOf(row) or ""] == true
     or (row.action == nil and row.move ~= nil and row.onSelect == nil))
 end
 
@@ -1018,6 +1021,8 @@ function G.installBag(mod, ListMenu)
   C.patch(BagMenu, "new", function(orig, game, opts)
     local list = orig(game, opts)
     if type(list) ~= "table" or not C.on("gen2_bag") then return list end
+    -- (OmniUI has bag pockets of its own)
+    if V.compat and V.compat.omniOn() then return list end
     local cancelLabel
     for _, it in ipairs(list.items or {}) do if it.cancel then cancelLabel = it.label end end
     -- The list is handed back whole, and turns into one pocket the first time
