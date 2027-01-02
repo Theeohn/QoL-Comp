@@ -28,6 +28,7 @@
 --   lib/pcrename.lua   RENAME in the PC's per-Pokemon menu
 --   lib/lbutton.lua    L is A
 --   lib/repel.lua      REPEL PROMPT
+--   lib/compat.lua     what changes with WoobOS or OmniUI installed
 --   lib/expshare.lua   EXP SHARE: OFF / ON (GEN2) / ON (GEN6)
 --   lib/common.lua     toggles whose seam is one hook on every generation
 --   lib/gen1.lua       Red / Blue / Yellow seams
@@ -187,6 +188,8 @@ local HERE = {
   gb = GEN <= 2,
   rby = GEN == 1,
   gba = GEN == 3,
+  -- Ruby to LeafGreen have L=A themselves (OPTIONS, BUTTON MODE)
+  notgba = GEN ~= 3,
   frlg = ID == "firered" or ID == "leafgreen",
   ds = GEN == 4,
   unova = GEN == 5,
@@ -199,7 +202,7 @@ local HERE = {
   -- FireRed and LeafGreen stack to 999 themselves
   bag = GEN <= 2 or ID == "ruby" or ID == "sapphire" or ID == "emerald",
 }
-local ONLY = { edit_start_menu = "older", bigger_bag = "bag", caught_icon = "rby", center_camera = "gb",
+local ONLY = { edit_start_menu = "older", l_is_a = "notgba", bigger_bag = "bag", caught_icon = "rby", center_camera = "gb",
   exp_bar = "rby", full_screen_menus = "gba", gamble_odds = "older", gen2_bag = "rby", city_stays = "unova",
   hm_badges = "badges", keep_tms = "badges", quest_recap = "frlg", running_shoes = "older", toggle_run = "run",
   safari_days = "ds", season = "unova", shop_count = "shops", voltorb_flip = "ds" }
@@ -232,6 +235,7 @@ V.pcrename = V.require("pcrename")
 V.expshare = V.require("expshare")
 V.lbutton = V.require("lbutton")
 V.repel = V.require("repel")
+V.compat = V.require("compat")
 
 local C = V.core
 
@@ -286,6 +290,7 @@ if OLDER then
 end
 C.try("lbutton.install", V.lbutton.install, mod)
 C.try("repel.install", V.repel.install)
+C.try("compat.install", V.compat.install, mod)
 
 local armName = "gen" .. V.generation
 local okArm, arm = pcall(V.require, armName)
@@ -302,7 +307,7 @@ C.refresh()
 
 -- ------- exports, for other mods and the headless suite
 
-mod.exports.version = "2.0.0"
+mod.exports.version = "2.0.1"
 mod.exports.generation = V.generation
 mod.exports.option = function(key) return C.opt(key) end
 -- HM BADGES: does this field move ("SURF", "FLY", ...) need its Badge right

@@ -20,10 +20,10 @@ changes it, there's a toggle for it.
 ## Install
 
 **Easiest:** in the game's launcher, use **Import mod .zip** (or just drag
-`qol_comp-2.0.0.zip` onto the game window). Works the same on Windows, Mac and
+`qol_comp-2.0.1.zip` onto the game window). Works the same on Windows, Mac and
 Linux.
 
-**Manually:** unzip `qol_comp-2.0.0.zip` into a `qol_comp` folder inside the
+**Manually:** unzip `qol_comp-2.0.1.zip` into a `qol_comp` folder inside the
 game's `mods` folder:
 
 | OS | Mods folder |
@@ -78,7 +78,7 @@ you have already set.
 | `GEN 2 BAG` | OFF / ON | ON | *Red/Blue/Yellow, with Gold, Silver or Crystal imported.* The bag uses Gen 2's four pockets. LEFT/RIGHT switches pockets. With WoobOS installed you see WoobOS's own Bag instead. |
 | `HIDDEN ITEM SHINE` | OFF / ON | ON | A small twinkle shows where a hidden item is. |
 | `KEEP TMS` | OFF / ON | ON | *Not on B/W, where they last anyway.* TMs aren't used up when you teach them. |
-| `L is A` | OFF / ON | ON | The L button also presses A. See below. |
+| `L is A` | OFF / ON | ON | *Not on the GBA games, which have L=A in their own OPTIONS.* The L button also presses A. See below. |
 | `LOW HP BEEP` | ON (BEEPS) / OFF (MUTED) | OFF (MUTED) | OFF (MUTED) silences the low-HP alarm (on B/W the battle's own music plays on). ON (BEEPS) is the normal game. |
 | `QUEST RECAP` | OFF / ON | OFF | *FireRed / LeafGreen only.* OFF skips "Previously on your quest…" after Continue, so you're straight back in the game. ON is the normal game: the recap plays. The game keeps recording either way, so once it's on, the recap shows the next time you load. |
 | `RELEARN MOVES` | OFF / ON | ON | Adds a RELEARN row to the party menu. |
@@ -191,10 +191,9 @@ changes length, so nothing moves or re-wraps. Braille is left alone.
   bound something else to the bumper, that comes back when you turn this off. The
   touch screen gets an L while it's on, which can be moved like the other buttons. On
   the keyboard L is Q.
-- **GBA games and HeartGold/SoulSilver:** the same as their own BUTTON MODE L=A, without
-  having to set it. In FireRed and LeafGreen L no longer opens HELP; R still does. If
-  you've set BUTTON MODE to LR on a GBA game, that stands and L keeps turning pages.
-  In HeartGold and SoulSilver L no longer turns back a Bag pocket or a Pokédex page. In
+- **GBA games:** not listed. All five have it themselves: OPTIONS, BUTTON MODE, L=A.
+- **HeartGold/SoulSilver:** the same as their own BUTTON MODE L=A, without having to
+  set it. L no longer turns back a Bag pocket or a Pokédex page. In
   the Bag R comes round to the first pocket again, in the Pokédex Up from the top row
   turns back, and the touch screen does both.
 - **Black and White:** where L turns a page (the online screens), it presses A too.
@@ -346,6 +345,11 @@ and the field itself are drawn as normal. If you also use
 
 ## Things to know
 
+- **With OmniUI** (Gen 1–3): QoL Comp's own pages keep their own look, RENAME
+  is on OmniUI's PC menu, and DECAPITALIZATION covers its text. OmniUI's bag
+  pockets are used in place of GEN 2 BAG, FULL SCREEN MENUS stands aside while
+  its overlay is on, and L only turns the page on its bag, PC, Pokédex and shop.
+- **With WoobOS**, EDIT START MENU can move SAVE but not hide it.
 - **Turning BIGGER BAG off** takes nothing away. A stack that is already larger
   than 99 stays; you just can't add to it past the game's own limit.
 - **Ruby/Sapphire/Emerald bigger bag:** stacks go to 999, but each pocket keeps its usual

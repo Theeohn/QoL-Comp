@@ -3,6 +3,29 @@
 Format: [keep a changelog](https://keepachangelog.com/en/1.1.0/).
 Version headings match `manifest.json`'s `version`.
 
+## [2.0.1] - 2027-01-01
+
+Tested with WoobOS 2.0.4 and with OmniUI 0.5.6, each on its own.
+OmniUI covers Gen 1 to 3.
+
+### Fixed
+- OmniUI: the QOL COMP settings page and EDIT START MENU were redrawn as plain
+  menus (no title, no pop-up choices), and Gold, Silver and Crystal's RELEARN
+  list came out blank. They now show as they are.
+- OmniUI: L is A no longer presses A on its bag, PC, Pokedex and shop screens,
+  where L already turns the page.
+- OmniUI: FULL SCREEN MENUS stands aside while its overlay is on.
+- OmniUI: RENAME added to its PC, and DECAPITALIZATION applies to its text.
+- WoobOS: FULL SCREEN MENUS no longer scales or blacks out WoobOS's own screens.
+- WoobOS on Red, Blue and Yellow: RENAME and RELEARN sit above CANCEL in its
+  party menu, as on the other games.
+
+### Changed
+- L is A is gone from the GBA games. Ruby, Sapphire, Emerald, FireRed and
+  LeafGreen have L=A in their own OPTIONS, under BUTTON MODE.
+- GEN 2 BAG leaves the bag to OmniUI's own pockets while its overlay is on.
+- With WoobOS installed, EDIT START MENU can move SAVE but not hide it.
+
 ## [2.0.0] - 2026-12-31
 
 ### Added

@@ -29,7 +29,7 @@ return {
       "HIDDEN ITEM SHINE: a small twinkle over hidden items",
       "FORGET HMS: HM moves can be forgotten like any other move, wherever the game asks which move to forget",
       "KEEP TMS: TMs are never used up",
-      "L is A: OFF / ON -- L also presses A, on every game (Gen 1/2: the left bumper, Q, or a new L on the touch screen)",
+      "L is A: OFF / ON -- L also presses A, on every game but the GBA ones, which have L=A in their own OPTIONS (Gen 1/2: the left bumper, Q, or a new L on the touch screen)",
       "LOW HP BEEP: ON (BEEPS) / OFF (MUTED)",
       "QUEST RECAP (FireRed / LeafGreen only): OFF (skips \"Previously on your quest\" after Continue) / ON -- the normal game, the recap plays",
       "HeartGold / SoulSilver only: SAFARI DAYS (Safari Zone objects count as if placed the longest; the save keeps the real days), VOLTORB FLIP (a lost round does not drop the level)",
